@@ -1,7 +1,14 @@
 import "server-only";
-import { liveMiamiIssues } from "./server/readiness.mjs";
+import { liveMiamiIssues, parsePausedMarkets } from "./server/readiness.mjs";
 
 export type MiamiMode = "off" | "preview" | "assisted" | "connected";
+export type Market = "miami" | "tampa";
+
+// A typo must not reopen a market. Keep the desk and general inquiries working
+// even if the runtime differs from the deployment guard's validated settings.
+export function getPausedMarkets(): Market[] {
+  return parsePausedMarkets(process.env.MIAMI_PAUSED_MARKETS) ?? ["miami", "tampa"];
+}
 
 export function hasMiamiReads() {
   return Boolean(process.env.MIAMI_PUBLISHABLE_KEY?.trim());
@@ -12,7 +19,11 @@ export function hasMiamiReads() {
 export function miamiExperience(mode: MiamiMode) {
   const assisted = mode === "assisted" || (mode === "preview" && process.env.MIAMI_PREVIEW_ASSISTED === "1");
   const sample = mode === "preview" && !hasMiamiReads();
-  const live = (mode === "preview" || mode === "connected") && !assisted && hasMiamiReads();
+  const live =
+    (mode === "preview" || mode === "connected") &&
+    !assisted &&
+    hasMiamiReads() &&
+    !getPausedMarkets().includes("miami");
   return { assisted, live, sample };
 }
 

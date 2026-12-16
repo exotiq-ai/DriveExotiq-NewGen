@@ -10,6 +10,7 @@ import { handoffLink } from "@/lib/miami/handoff";
 import { startingRate } from "@/lib/miami/quotes";
 import { DatePicker } from "./DatePicker";
 import { FleetImage } from "./FleetImage";
+import { PickupBadge } from "./PickupBadge";
 import { Icon } from "./Icon";
 import { useMiami } from "./MiamiProvider";
 import { usePickup } from "@/components/miami/usePickup";
@@ -114,7 +115,11 @@ function PickupReview({ listing, close }: { listing: FloridaListing; close: () =
 
 export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
   const search = useMiami();
-  const { href, cars, start, setDates, end } = search;
+  const { href, cars, start, setDates, end, pausedMarkets } = search;
+  const miamiPaused = pausedMarkets.includes("miami");
+  const tampaPaused = pausedMarkets.includes("tampa");
+  const miamiFailed = !miamiPaused && !cars.length;
+  const tampaFailed = !tampaPaused && !tampa.length;
   const [filter, setFilter] = useState<(typeof cities)[number]>("All Florida");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("");
@@ -126,6 +131,21 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
   if (sort) results.sort((a, b) => dailyOrder(a.car, b.car, sort));
   const choice = selected && results.find((listing) => keyFor(listing) === selected);
   const request = href("/request-city");
+  if (miamiPaused && tampaPaused) {
+    return (
+      <section className={`dx-wrap ${s.page}`}>
+        <h1 className="dx-title">
+          Florida <em className={s.collectionAccent}>collection</em>
+        </h1>
+        <div className={s.panel}>
+          <p>Miami and Tampa listings are temporarily paused. Our concierge can check your city and dates.</p>
+          <Link className="dx-primary" href={request}>
+            Ask the concierge <Icon name="arrow" />
+          </Link>
+        </div>
+      </section>
+    );
+  }
   return (
     <div className={`dx-wrap ${s.page}`}>
       <div className={f.top}>
@@ -144,25 +164,37 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
       <p className={f.intro}>
         Each car shows its pickup area. Delivery to another city requires confirmation.
       </p>
-      <div role="group" aria-label="Filter by pickup city" className={f.cities}>
-        {cities.map((city) => (
-          <button
-            key={city}
-            className="dx-pill"
-            type="button"
-            aria-pressed={city === filter}
-            onClick={() => {
-              setFilter(city);
-              setLimit(pageSize);
-            }}
+      {pausedMarkets.length > 0 ? (
+        <div className={f.cities}>
+          <p role="status">{miamiPaused ? "Miami" : "Tampa"} listings are temporarily paused.</p>
+          <Link
+            className="dx-textlink"
+            href={href(miamiPaused ? "/miami/concierge" : "/request-city?city=tampa")}
           >
-            {city}{" "}
-            <span>
-              {city === "All Florida" ? fleet.length : fleet.filter((item) => item.city === city).length}
-            </span>
-          </button>
-        ))}
-      </div>
+            Ask about {miamiPaused ? "Miami" : "Tampa"} <Icon name="arrow" />
+          </Link>
+        </div>
+      ) : (
+        <div role="group" aria-label="Filter by pickup city" className={f.cities}>
+          {cities.map((city) => (
+            <button
+              key={city}
+              className="dx-pill"
+              type="button"
+              aria-pressed={city === filter}
+              onClick={() => {
+                setFilter(city);
+                setLimit(pageSize);
+              }}
+            >
+              {city}{" "}
+              <span>
+                {city === "All Florida" ? fleet.length : fleet.filter((item) => item.city === city).length}
+              </span>
+            </button>
+          ))}
+        </div>
+      )}
       <div className={browse.toolbar}>
         <label className={browse.search}>
           <input
@@ -222,9 +254,9 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
           </button>
         )}
       </div>
-      {(!cars.length || !tampa.length) && (
+      {(miamiFailed || tampaFailed) && (
         <p role="status" className={browse.issue}>
-          We couldn’t load {cars.length ? "Tampa" : tampa.length ? "Miami" : "either city"} listings.{" "}
+          We couldn’t load {miamiFailed && tampaFailed ? "either city’s" : miamiFailed ? "Miami" : "Tampa"} listings.{" "}
           <a href={href("/florida")} className="dx-textlink">
             Try again
           </a>
@@ -244,9 +276,7 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
               >
                 <span className={s.cover}>
                   <FleetImage car={car} sizes="(max-width: 560px) 90vw, (max-width: 850px) 44vw, 30vw" />
-                  <span className={f.badge}>
-                    <Icon name="pin" /> {city} area pickup
-                  </span>
+                  <PickupBadge area={city} pickup={car.pickup} />
                 </span>
                 <span className={s.name}>
                   {car.brand} <strong>{car.model}</strong>

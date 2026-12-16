@@ -2,6 +2,7 @@ import "server-only";
 import { supplier, listingSlug, type MiamiCar } from "@/lib/miami/catalog";
 import { tampaSupplier, type TampaCar } from "@/lib/miami/florida";
 import { featured } from "@/lib/miami/merchandising";
+import { validPickup } from "@/lib/miami/pickup";
 
 export const photoBase = "https://qdvevfplstxatlqchezx.supabase.co/storage/v1/object/public/vehicle-photos/";
 export function publicPhoto(value: unknown): value is string {
@@ -54,6 +55,13 @@ function category(brand: string, model: string, body: string) {
 type Row = Record<string, unknown>;
 const clean = (s: unknown) => (typeof s === "string" ? s.trim() : "");
 
+// Detail and fleet responses can differ during rollout. Never promote an
+// operator's default city or an address to a per-vehicle pickup location.
+export function publicPickup(row: Row) {
+  const pickup = { city: clean(row.pickup_city), state: clean(row.pickup_state).toUpperCase() };
+  return validPickup(pickup) ? pickup : null;
+}
+
 function listings<S extends typeof supplier | typeof tampaSupplier>(rows: Row[], team: S) {
   const byId = new Map<string, Omit<MiamiCar, "supplier"> & { supplier: S }>();
   for (const row of rows) {
@@ -76,6 +84,7 @@ function listings<S extends typeof supplier | typeof tampaSupplier>(rows: Row[],
     if (byId.has(slug)) throw new Error("Duplicate listing for " + team.key);
     const daily = Number(row.daily_rate);
     const min = Number(row.min_rental_days);
+    const pickup = publicPickup(row);
     byId.set(slug, {
       id: slug,
       slug,
@@ -93,6 +102,7 @@ function listings<S extends typeof supplier | typeof tampaSupplier>(rows: Row[],
       image: row.hero_image_url,
       daily: Number.isFinite(daily) && daily > 0 ? daily : 0,
       minDays: Number.isInteger(min) && min > 0 ? min : 1,
+      ...(pickup && { pickup }),
       type: category(brand, model, clean(row.body_type)),
     });
   }

@@ -2,7 +2,7 @@
 
 ## Soft launch decisions · December 16, 2026
 
-- **Continue to booking** opens the exact Miami listing on Exotiq, with dates when valid. Concierge help is optional. See the [handoff and price rules](phase-1.md#walk-the-customer-journey).
+- **Continue to booking** opens the selected listing on Exotiq under `miami` or `exotics-by-the-bay`, with dates when valid. Tampa homepage search opens its operator storefront. Concierge help is optional. See the [handoff and price rules](phase-1.md#walk-the-customer-journey).
 - New inquiries are assigned to **Drive Exotiq**. The founder covers as backup. During staffed hours aim for a first personal response within 15 minutes of submission. If the operator needs longer, acknowledge the guest and give a time for the next update. Hand over open requests explicitly when the on-duty team is unavailable. Reassignment is manual.
 - For hotel and airport delivery, ask the operator about location, timing, eligibility and any fee. Confirm the full total with the guest before proceeding. A delivery request does not guarantee delivery. Ask privately for the exact pickup point when following up.
 - Keep all email tests local. Use synthetic recipients with a captured mail service or a mocked provider. No production test rows or live inbox tests are authorized.
@@ -42,6 +42,7 @@ Migration SHA-256 `9dc4ce474480ba1ea6c1cd5afe79ac38c261b7c4240689cca711e45d5acb8
 | `NEXT_PUBLIC_SUPABASE_URL`, `SUPABASE_SERVICE_ROLE_KEY` | Private Drive intake project URL and server-only service credential. |
 | `MIAMI_PUBLISHABLE_KEY` | Required for an enabled production build. Use the rental project's public read key, separate from the private Drive credential. |
 | `MIAMI_PAUSED_CARS` | Optional comma-separated Miami listing slugs. Pause any listing the team cannot fulfill reliably. An editorial exclusion alone leaves the car searchable. |
+| `MIAMI_PAUSED_MARKETS` | Optional. Set to `miami`, `tampa` or `miami,tampa` to withhold those markets from Drive. Blank enables both. An invalid list blocks production builds and withholds both markets at runtime. |
 | `NEXT_PUBLIC_SITE_MODE=production`, `NEXT_PUBLIC_FORM_MODE=live`, `MIAMI_MODE=assisted` | Enable hosted booking links and optional staff follow-up. Rebuild when changing modes. |
 
 With `NEXT_PUBLIC_SITE_MODE=preview` and `MIAMI_MODE=preview`, forms validate without database writes or email. The inbox and admin API stay closed. Real fleet links still open the live booking site. Stop at the first screen without entering details or submitting anything. Preview Garage links contain only sample car IDs, dates and a nonce. Live Garage links use an opaque token and expire after 30 days. Expiry does not delete stored records.
@@ -51,18 +52,27 @@ With `NEXT_PUBLIC_SITE_MODE=preview` and `MIAMI_MODE=preview`, forms validate wi
 Use [the release sequence](../../README.md#build-verify-and-publish) after authorization. Confirm the current production deploy is locked before merging. Save its ID and revision for rollback. Keep the protected branch and required Verify Astra check in place.
 
 1. Set `MIAMI_MODE=assisted` for production only. Verify the values reach both build and Functions. Keep walkthrough flags disabled. The [deployment guard](../../scripts/verify-deployment-source.mjs) checks configuration names and basic validity without contacting providers. It cannot verify permissions, project ownership, staff access or delivery. Confirm the Drive database and the rental catalog are separate.
-2. On the locked build's immutable URL run `npm run test:miami-candidate -- https://DEPLOY-ID--driveexotiq-newgen.netlify.app` with the actual 24-character deploy ID. This uses GET only. It checks the homepage, redirect, collection, published starting rate, exact first listing and its hosted booking URL, inquiry and Garage pages, disabled Drive trip API, indexing headers and closed staff routes. Check a numbered listing with and without dates. Stop at the first hosted screen. Compare the displayed count with the current Miami catalog after exclusions. Run the image checks in the README and repeat on mobile.
+2. For a two-market release, run `npm run test:miami-candidate -- https://DEPLOY-ID--driveexotiq-newgen.netlify.app` with the locked build's actual 24-character deploy ID. This uses GET only. It verifies the homepage, dated Tampa search, Florida market labels, daily rates, booking URLs with and without dates, per-vehicle pickup, city request, Garage, indexing headers and closed staff routes. If a test car is retired, supply a currently published numbered `CHECK_MIAMI_SLUG` and `CHECK_TAMPA_SLUG`. Reconcile counts against each active feed after exclusions and minimum days. Run the image checks in the README and repeat on mobile. Stop at the first hosted screen.
 3. The deploy URL uses production settings. Middleware excludes it from indexing and rejects admin access and form writes outside the public Drive hosts. Do not enter details. Inspect analytics only with the appropriate consent. A successful local check cannot verify the Netlify adapter.
 4. After approval, publish only that verified deploy. Confirm the homepage, collection, a numbered listing, the direct booking link, optional concierge and Garage on the public domain. Verify the staff sign-in screen and scheduled job. Have the Drive Exotiq team monitor the first real requests against the queue and the provider with the founder available for backup. Check that each inquiry produces a single guest receipt and one staff alert. An inquiry creates no payment or automatic booking. Monitor actual reservations separately in Command Center.
 5. If the listing changes, the wrong person is notified, intake fails or the desk is unstaffed, pause affected traffic. Restore and lock the previous verified deploy for a site-wide incident. Restoring a version from before Miami removes the staff UI. Preserve the Drive database and have the database owner account for pending work using the restricted queue below. An `off` rebuild of this version retains the desk. Avoid replaying mail until provider history is checked.
 
 **Message ownership.** A concierge request and a Garage save never enroll a guest in updates. An explicit Miami Updates signup uses the existing marketplace list, sends the new-car confirmation once per new address and directs replies to the Miami inbox. The list's internal admin notice still uses the established site admin address. Community membership emails are separate from rental decisions. Command Center remains responsible for booking events.
 
+## Hold a market
+
+Coordinate any pause with the operator. Set the approved list in both production build and Functions settings and rebuild under the same lock and review procedure. Keep the other market open only if individually cleared. The two-market candidate test expects both feeds. For a partial release check the following on the immutable candidate before publishing.
+
+- Select the held market on the homepage with dates. Expect concierge help for the requested location. Verify that Florida contains no cars from that market and the other market still opens its own inventory.
+- Check a direct Miami listing, Garage and saved dates during a Miami hold. A held car cannot open booking through a fresh Drive visit. Garage favorites remain stored. A Tampa hold removes the outbound Tampa search and offers a prefilled city request.
+- With both paused, Florida should offer help only. General inquiries, the staff queue and recovery continue. If the team cannot cover inquiries, use the full `off` rollback below.
+- Already open pages, saved Rent URLs and operator inventory remain outside this control. Confirm exclusions in Rent and recheck both products before restoring traffic.
+
 ## Work the inbox
 
 Open [the Miami staff inbox](https://driveexotiq.com/admin/miami) at the start of every shift and refresh it regularly even if alerts are quiet. An alert links to the matching request. Sign in with the Miami staff password. The browser keeps the password in memory until sign-out or reload. The inbox lists unanswered trips first and excludes Garage saves.
 
-1. Check dates, pickup, exact listing, flexibility and notes. Set the owner and move to **Checking**. Confirm availability, mandatory fees and the full rental total with the operator.
+1. Compare **Listed pickup at inquiry** with **Requested pickup or delivery**. A different city or an unknown pickup needs operator confirmation. Review dates, exact listing, flexibility and notes. Set the owner and move to **Checking**. Confirm availability, mandatory fees and the full rental total with the operator.
 2. Use the guest’s chosen contact action. The link opens the device's email, phone or messaging app. After personally replying, select **I’ve replied to the guest** and save. An automated receipt never sets the first reply time.
 3. Record a quote, handoff, unfilled request or closure. Save the outcome or booking reference without payment, identity document or other sensitive details. Refresh if another team member changed the record. Status, first reply and assignment are recorded in `de_miami_history`.
 4. Hand outstanding requests to the backup when switching shifts. Sign out. A shared password cannot identify which individual made an edit, so keep ownership accurate.

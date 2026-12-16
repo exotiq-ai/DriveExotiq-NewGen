@@ -14,6 +14,8 @@ export function requestedCar(cars: readonly MiamiCar[], preference: string, sele
   const name = preference.trim().toLowerCase();
   if (!name) return;
   const selected = selectedId && cars.find((car) => car.id === selectedId);
+  // A retired link must not select the remaining car of the same model.
+  if (selectedId && !selected) return;
   if (selected && selected.name.toLowerCase() === name) return selected;
   const matches = cars.filter((car) => car.name.toLowerCase() === name);
   if (matches.length === 1) return matches[0];

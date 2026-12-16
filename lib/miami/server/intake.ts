@@ -3,10 +3,16 @@ import { randomBytes } from "node:crypto";
 import { isDeepStrictEqual } from "node:util";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { isFormPreview, isPreview } from "@/lib/preview";
-import { getMiamiMode, getPausedCars, localDeskEnabled } from "@/lib/miami/config";
+import {
+  getMiamiMode,
+  getPausedCars,
+  getPausedMarkets,
+  hasMiamiReads,
+  localDeskEnabled,
+} from "@/lib/miami/config";
 import { captureInquiry } from "@/lib/miami/server/walkthrough";
 import { listingFor, vehicleSnapshot } from "@/lib/miami/catalog";
-import { getMiamiFleet } from "@/lib/miami/server/fleet";
+import { getMiamiFleet, getVehiclePickup } from "@/lib/miami/server/fleet";
 import { garage, inquiry, savedList } from "@/lib/miami/server/validation";
 import { deliver, garagePath, hasPending } from "./notifications.mjs";
 import { inquiryOwner } from "./routing.mjs";
@@ -91,7 +97,8 @@ export async function handleMiami(
       if (existing.error) return unavailable();
       if (!existing.data) return rejection ?? unavailable();
       const { analytics: _campaign, ...fields } = payload;
-      const { analytics: _original, vehicle: _snapshot, ...stored } = existing.data.payload;
+      const { analytics: _original, vehicle: _snapshot, listedPickup: _location, ...stored } =
+        existing.data.payload;
       if (existing.data.kind !== kind || !isDeepStrictEqual(fields, stored)) {
         return rejection ?? json({ error: "These details changed. Please start a new request." }, 409);
       }
@@ -104,6 +111,11 @@ export async function handleMiami(
     // Only validate catalog selections. Keep custom concierge sourcing available
     // if the catalog times out, and never substitute another car of the same name.
     const ids = "carIds" in payload ? payload.carIds : payload.carId ? [payload.carId] : [];
+    if (ids.length && getPausedMarkets().includes("miami")) {
+      return await rejectSelection(
+        json({ error: "Miami listings are paused. Ask the concierge about another option." }, 409),
+      );
+    }
     const paused = getPausedCars();
     if (ids.some((id) => paused.includes(id))) {
       return await rejectSelection(
@@ -112,17 +124,26 @@ export async function handleMiami(
     }
     const fleet = ids.length ? await getFleet().catch(() => []) : [];
     if (ids.length && !fleet.length) return await rejectSelection(unavailable());
-    if (ids.some((id) => !fleet.some((car) => car.id === id))) {
-      return await rejectSelection(
-        json({ error: "A selected car is no longer listed. Refresh your selection." }, 400),
-      );
-    }
+    const unlisted = () =>
+      rejectSelection(json({ error: "A selected car is no longer listed. Refresh your selection." }, 400));
+    if (ids.some((id) => !fleet.some((car) => car.id === id))) return await unlisted();
+
+    // The fleet can still contain a withdrawn listing. Recheck the exact car
+    // before intake. A timeout leaves pickup for staff to verify, never inferred
+    // from the guest's preference, market or cached catalog.
+    const listing = "carId" in payload ? listingFor(payload.carId, fleet) : null;
+    const detail =
+      listing && hasMiamiReads()
+        ? await getVehiclePickup("miami", listing.listing_slug).catch(() => null)
+        : null;
+    if (detail?.missing) return await unlisted();
+    const listedPickup = detail?.pickup ?? undefined;
     const vehicle =
       "carId" in payload ? vehicleSnapshot(fleet.find((car) => car.id === payload.carId)) : undefined;
     if (preview) {
       if (kind === "inquiry") {
         if ("channel" in parsed.data && localDeskEnabled(request.headers.get("host"))) {
-          return json({ ...result, walkthrough: captureInquiry(parsed.data, vehicle) }, 201);
+          return json({ ...result, walkthrough: captureInquiry(parsed.data, vehicle, listedPickup) }, 201);
         }
         return json(result, 201);
       }
@@ -136,11 +157,10 @@ export async function handleMiami(
     const db = database();
     // Resolve the supplier ourselves, snapshotting the mapping at intake.
     // A custom sourcing request stays with Drive until staff match it.
-    const listing = "carId" in payload ? listingFor(payload.carId, fleet) : null;
     const { error } = await db.from("de_miami_requests").insert({
       id: requestId,
       kind,
-      payload: vehicle ? { ...payload, vehicle } : payload,
+      payload: vehicle ? { ...payload, vehicle, ...(listedPickup && { listedPickup }) } : payload,
       assigned_owner: kind === "inquiry" ? inquiryOwner : null,
       ...listing,
       garage_key: kind === "garage" ? randomBytes(32).toString("base64url") : null,

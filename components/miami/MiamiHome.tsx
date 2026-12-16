@@ -5,7 +5,7 @@ import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import HomeLoop from "@/components/home/HomeLoop";
 import { trackHeroSearch } from "@/lib/miami/analytics";
-import { tampaAvailability } from "@/lib/miami/destinations";
+import { searchDestination } from "@/lib/miami/destinations";
 import { handoffLink } from "@/lib/miami/handoff";
 import { editorialPicks } from "@/lib/miami/merchandising";
 import { DatePicker } from "./DatePicker";
@@ -16,22 +16,22 @@ import { VehicleCard } from "./VehicleCard";
 import { useMiami } from "./MiamiProvider";
 
 function RentalSearch() {
-  const { href, start, end, today, mode, sample, ready } = useMiami();
+  const { href, start, end, today, mode, sample, ready, pausedMarkets } = useMiami();
   const params = useSearchParams();
   const selected = params.get("city");
   const city =
     selected === "other" || (!sample && (selected === "tampa" || selected === "florida"))
       ? selected
       : "miami";
-  const tampa = city === "tampa";
-  const tampaUrl = tampaAvailability(start, end, today);
+  const { path, paused } = searchDestination(city, pausedMarkets, start, end, today);
+  const tampa = city === "tampa" && !paused;
   const preview = mode === "preview";
   const action = (
     <>
       <span>
         <Icon name="arrow" />
       </span>
-      {city === "other" ? "Request a city" : "Find cars"}
+      {paused ? "Ask the concierge" : city === "other" ? "Request a city" : "Find cars"}
     </>
   );
 
@@ -54,31 +54,36 @@ function RentalSearch() {
         >
           <option value="miami">Miami, FL</option>
           {!sample && <option value="tampa">Tampa, FL</option>}
-          {!sample && <option value="florida">Florida · All cars</option>}
+          {!sample && (
+            <option value="florida">{pausedMarkets.length ? "Florida" : "Florida · All cars"}</option>
+          )}
           <option value="other">Other city</option>
         </select>
         {tampa && <small id="dx-tampa-site">{preview ? "Live on Exotiq" : "On Exotiq"}</small>}
         {city === "other" && <small>Concierge</small>}
+        {paused && <small role="status">Search paused</small>}
         <Icon name="next" />
       </div>
       <DatePicker hero />
       {tampa ? (
         <a
           className="dx-find"
-          href={tampaUrl}
+          href={path}
           aria-describedby={preview ? "dx-tampa-site dx-tampa-tab" : "dx-tampa-site"}
           referrerPolicy="no-referrer"
           rel="noopener noreferrer"
           target={preview ? "_blank" : undefined}
-          {...handoffLink(tampaUrl, mode, "tampa-hero")}
+          {...handoffLink(path, mode, "tampa-hero")}
         >
           {action}
         </a>
       ) : (
         <Link
           className="dx-find"
-          href={href(city === "other" ? "/request-city" : city === "florida" ? "/florida" : "/miami")}
-          onClick={() => trackHeroSearch(city, Boolean(start))}
+          href={href(path)}
+          onClick={() => {
+            if (!paused && city !== "tampa") trackHeroSearch(city, Boolean(start));
+          }}
         >
           {action}
         </Link>
@@ -144,6 +149,20 @@ function Hero() {
 function Featured() {
   const search = useMiami();
   const { days, count, picks } = editorialPicks(search);
+  if (search.pausedMarkets.includes("miami")) {
+    return (
+      <section className="dx-wrap dx-section" id="featured">
+        <p className="dx-kicker">The Miami collection</p>
+        <h2 className="dx-title">
+          Let us check <em>for you.</em>
+        </h2>
+        <p className="dx-body">Miami listings are temporarily paused. Our concierge can check your dates.</p>
+        <Link href={search.href("/miami/concierge", { source: "home" })} className="dx-pill">
+          Ask the concierge <Icon name="arrow" />
+        </Link>
+      </section>
+    );
+  }
   return (
     <section className="dx-wrap dx-section" id="featured" aria-labelledby="dx-pulse">
       <div className="dx-flex dx-section-head">

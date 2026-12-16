@@ -125,6 +125,7 @@ test("city leads are marked in the queue and expose the city only in approved st
     phone: "+13055550123",
     preference: "Lamborghini",
     pickup: "Local pickup",
+    listedPickup: { city: "Miami", state: "FL" },
   };
   respond = ({ table }) =>
     Response.json(table === "de_miami_queue" ? [cityRow] : [{ payload, revision: cityRow.revision }]);
@@ -137,6 +138,7 @@ test("city leads are marked in the queue and expose the city only in approved st
   assert.equal(item.payload.preference, "Lamborghini");
   assert.equal(item.payload.phone, undefined);
   assert.equal(item.payload.vehicle, undefined);
+  assert.equal(item.payload.listedPickup, undefined);
 });
 
 test("staff views replace historical intake labels and preserve explicit reassignments", async () => {
@@ -190,7 +192,14 @@ test("detail requires matching revisions and returns only the preferred contact 
   const vehicle = { name: "Ferrari Purosangue", details: "Cherry Purple", image: photoBase + "sample.jpg" };
   rows = [{ ...row, listing_slug: "ferrari-purosangue-2" }];
   payload.vehicle = { ...vehicle, daily: 700, extra: "private" };
-  assert.deepEqual((await api(200, { query })).item.payload.vehicle, vehicle);
+  const pickup = { city: "Aventura", state: "FL" };
+  payload.listedPickup = { ...pickup, address: "private" };
+  const result = (await api(200, { query })).item.payload;
+  assert.deepEqual(result.vehicle, vehicle);
+  assert.deepEqual(result.listedPickup, pickup);
+  assert.equal(result.pickup, "Brickell");
+  payload.listedPickup.city = "123 Private Drive";
+  assert.equal((await api(200, { query })).item.payload.listedPickup, undefined);
   payload.vehicle.image = "https://external.example.test/photo.jpg";
   assert.equal((await api(200, { query })).item.payload.vehicle, undefined);
   privateRow.revision++;

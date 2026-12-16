@@ -1,5 +1,5 @@
 import { listingSlug } from "@/lib/miami/catalog";
-import { getMiamiMode, getPausedCars, hasMiamiReads } from "@/lib/miami/config";
+import { getMiamiMode, getPausedCars, getPausedMarkets, hasMiamiReads } from "@/lib/miami/config";
 import type { PickupResult } from "@/lib/miami/pickup";
 import { getMiamiFleet, getTampaFleet, getVehiclePickup } from "@/lib/miami/server/fleet";
 
@@ -21,7 +21,8 @@ export async function GET(request: Request) {
     !listingSlug.test(slug)
   )
     return reply(missing, 400);
-  if (city === "miami" && getPausedCars().includes(slug)) return reply(missing, 404);
+  if (getPausedMarkets().includes(city) || (city === "miami" && getPausedCars().includes(slug)))
+    return reply(missing, 404);
   try {
     // Only resolve a car in the selected public catalog. Matching model names
     // or slugs in the other city cannot authorize a lookup here.

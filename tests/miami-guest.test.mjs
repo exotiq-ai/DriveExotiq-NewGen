@@ -35,6 +35,7 @@ test("a selected Miami listing wins over another car of the same model", () => {
   assert.equal(guest.requestedCar(fleet, "Ferrari 488 Spider", red.id), red);
   assert.equal(guest.requestedCar(fleet, "Ferrari 488 Spider"), undefined);
   assert.equal(guest.requestedCar(fleet, "Ferrari 488 Spider", lone.id), undefined);
+  assert.equal(guest.requestedCar([blue], "Ferrari 488 Spider", red.id), undefined);
   assert.equal(guest.requestedCar(fleet, " mclaren gt ", red.id), lone);
   assert.equal(guest.requestedCar(fleet, "any convertible", red.id), undefined);
 });

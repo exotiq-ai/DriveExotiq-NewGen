@@ -17,7 +17,9 @@ export function floridaListings(miami: MiamiCar[], tampa: TampaCar[], search: Se
       !isRemoved(car, search) &&
       (!days || (days >= car.minDays && !search.busy.includes(car.id))),
   );
-  const bay = tampa.filter((car) => car.supplier.key === tampaSupplier.key && (!days || days >= car.minDays));
+  const bay = search.pausedMarkets?.includes("tampa")
+    ? []
+    : tampa.filter((car) => car.supplier.key === tampaSupplier.key && (!days || days >= car.minDays));
   const listings: FloridaListing[] = [];
   // Surface both cities on the first page while keeping each feed's order.
   for (let i = 0; i < Math.max(south.length, bay.length); i++) {
@@ -33,6 +35,7 @@ export function floridaBooking(listing: FloridaListing, search: Search) {
   const { car } = listing;
   if (
     listing.city !== "Tampa" ||
+    search.pausedMarkets?.includes("tampa") ||
     car.supplier.key !== tampaSupplier.key ||
     car.id !== car.slug ||
     !listingSlug.test(car.slug) ||

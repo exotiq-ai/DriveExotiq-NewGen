@@ -15,7 +15,7 @@ import {
 import { usePathname, useSearchParams } from "next/navigation";
 import type { BrowseState } from "@/lib/miami/browse";
 import type { MiamiCar } from "@/lib/miami/catalog";
-import type { MiamiMode } from "@/lib/miami/config";
+import type { Market, MiamiMode } from "@/lib/miami/config";
 import { setMiamiListingIds } from "@/lib/analytics-privacy";
 import { trackMiami } from "@/lib/miami/analytics";
 import { validTrip } from "@/lib/miami/dates";
@@ -27,6 +27,7 @@ type Props = {
   live: boolean;
   mode: Exclude<MiamiMode, "off">;
   paused: string[];
+  pausedMarkets: readonly Market[];
   today: string;
 };
 type MiamiState = Props & {
@@ -63,6 +64,7 @@ function readGarage(key: string, carIds: Set<string>) {
 }
 
 const noCars: string[] = [];
+const noHolds: readonly Market[] = [];
 function useCalendar(start: string, end: string, live: boolean) {
   const [state, setState] = useState<{ key: string; ids: string[] | null }>();
   const key = live && start && end ? new URLSearchParams({ start, end }).toString() : "";
@@ -97,11 +99,12 @@ export function MiamiProvider({
   mode,
   today,
   paused,
+  pausedMarkets = noHolds,
   cars,
   assisted,
   sample,
   live,
-}: Props & { children: ReactNode }) {
+}: Omit<Props, "pausedMarkets"> & { children: ReactNode; pausedMarkets?: readonly Market[] }) {
   const params = useSearchParams();
   const path = usePathname();
   // Carry a custom search to the concierge once, without putting it in a URL or storage.
@@ -196,6 +199,7 @@ export function MiamiProvider({
       availability,
       busy,
       paused,
+      pausedMarkets,
       today,
       start,
       end,
@@ -215,6 +219,7 @@ export function MiamiProvider({
       availability,
       busy,
       paused,
+      pausedMarkets,
       today,
       start,
       end,

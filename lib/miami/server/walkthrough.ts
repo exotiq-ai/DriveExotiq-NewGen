@@ -5,12 +5,17 @@ import type { Inquiry } from "@/components/miami-desk/Inbox";
 import { addDays, miamiToday } from "@/lib/miami/dates";
 import { inquiry } from "@/lib/miami/server/validation";
 import type { VehicleSnapshot } from "@/lib/miami/catalog";
+import type { Pickup } from "@/lib/miami/pickup";
 import { previewInquiryMail } from "./messages.mjs";
 import { inquiryOwner } from "./routing.mjs";
 
 // This is the response for one simulated inquiry. No inbox is stored or
 // queried. Dates, contact method and the exact listing come from the form.
-export function captureInquiry(data: z.infer<typeof inquiry>, vehicle?: VehicleSnapshot) {
+export function captureInquiry(
+  data: z.infer<typeof inquiry>,
+  vehicle?: VehicleSnapshot,
+  listedPickup?: Pickup,
+) {
   const { requestId, carId, name, email, phone, channel, pickup, flexible, preference, notes } = data;
   const row = { id: requestId, listing_slug: carId ?? null, payload: { ...data, vehicle } };
   const item: Inquiry = {
@@ -33,6 +38,7 @@ export function captureInquiry(data: z.infer<typeof inquiry>, vehicle?: VehicleS
       email,
       channel,
       pickup,
+      listedPickup,
       requestedCity: data.requestedCity,
       flexible,
       preference,

@@ -16,6 +16,8 @@ const local = {
 Object.assign(process.env, local);
 delete process.env.NETLIFY;
 delete process.env.MIAMI_PAUSED_CARS;
+delete process.env.MIAMI_PAUSED_MARKETS;
+delete process.env.MIAMI_PUBLISHABLE_KEY;
 register("./preview-loader.mjs", import.meta.url);
 const { localDeskEnabled } = await import("@/lib/miami/config");
 const { handleMiami } = await import("@/lib/miami/server/intake");
@@ -118,6 +120,17 @@ test("a local city inquiry shows the actual requested city on both notices and i
     assert.match(html, /Orlando, FL/);
     assert.doesNotMatch(html, /Miami|MIAMI|Ferrari|private entrance|Hotel delivery|avery@/);
   }
+});
+
+test("the local walkthrough separates requested delivery from the public listing pickup", async (t) => {
+  t.mock.method(globalThis, "fetch", async () =>
+    Response.json([{ team_slug: "miami", vehicle_slug: sample.carId, pickup_city: "Aventura", pickup_state: "FL" }]),
+  );
+  process.env.MIAMI_PUBLISHABLE_KEY = "mock-read-only";
+  t.after(() => delete process.env.MIAMI_PUBLISHABLE_KEY);
+  const { walkthrough: { item } } = await submit(host);
+  assert.deepEqual(item.payload.listedPickup, { city: "Aventura", state: "FL" });
+  assert.equal(item.payload.pickup, "Hotel delivery request");
 });
 
 test("ordinary previews, invalid selections and missing consent cannot open a staff record", async () => {

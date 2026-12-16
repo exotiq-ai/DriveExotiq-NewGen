@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { formatDay } from "@/lib/miami/dates";
 import type { VehicleSnapshot } from "@/lib/miami/catalog";
+import type { Pickup } from "@/lib/miami/pickup";
 import Image from "next/image";
 import { GuestContact } from "./GuestContact";
 import s from "@/app/admin/miami/queue.module.css";
@@ -39,6 +40,7 @@ export type Inquiry = Row & {
     name: string;
     vehicle?: VehicleSnapshot;
     pickup: string;
+    listedPickup?: Pickup;
     requestedCity?: string;
     flexible: boolean;
     preference?: string;
@@ -173,8 +175,18 @@ function Detail({
             <p className={d.caption}>Trip dates</p>
             <strong>{trip(item)}</strong>
           </div>
+          {item.listing_slug && (
+            <div>
+              <p className={d.caption}>Listed pickup at inquiry</p>
+              <strong>
+                {payload.listedPickup
+                  ? `${payload.listedPickup.city}, ${payload.listedPickup.state}`
+                  : "Confirm with operator"}
+              </strong>
+            </div>
+          )}
           <div>
-            <p className={d.caption}>Pickup or delivery</p>
+            <p className={d.caption}>Requested pickup or delivery</p>
             <strong>{payload.pickup}</strong>
           </div>
         </div>

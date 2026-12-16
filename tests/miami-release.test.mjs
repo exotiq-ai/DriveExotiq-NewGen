@@ -3,6 +3,7 @@ import { register } from "node:module";
 import { test } from "node:test";
 import { NextRequest } from "next/server.js";
 import { validateDeploymentContext } from "../scripts/verify-deployment-source.mjs";
+register("./preview-loader.mjs", import.meta.url);
 
 const live = {
   NETLIFY: "true",
@@ -69,9 +70,69 @@ test("off and isolated preview builds need no live credentials", () => {
   );
 });
 
+test("market holds stop only the intended market and invalid settings fail closed", async (t) => {
+  const { getMiamiMode, getPausedMarkets, miamiExperience } = await import("@/lib/miami/config");
+  const { getMiamiFleet, getTampaFleet, getVehiclePickup } = await import("@/lib/miami/server/fleet");
+  const { photoBase } = await import("@/lib/miami/server/catalog");
+  const { GET: pickup } = await import("../app/api/miami/pickup/route.ts");
+  const { GET: trip } = await import("../app/api/miami/trip/route.ts");
+  const original = { ...process.env };
+  t.after(() => {
+    for (const key of [...Object.keys(live), "MIAMI_PAUSED_MARKETS"]) {
+      if (original[key] === undefined) delete process.env[key];
+      else process.env[key] = original[key];
+    }
+  });
+  const calls = [];
+  t.mock.method(globalThis, "fetch", (url, options) => {
+    calls.push([url.split("/").at(-1), JSON.parse(options.body)._team_slug]);
+    return Response.json([
+      {
+        vehicle_slug: "mclaren-artura-2",
+        make: "McLaren",
+        model: "Artura",
+        hero_image_url: photoBase + "car.jpg",
+        daily_rate: 900,
+      },
+    ]);
+  });
+  for (const mode of ["assisted", "connected"]) {
+    Object.assign(process.env, live, { MIAMI_MODE: mode });
+    delete process.env.MIAMI_PAUSED_MARKETS;
+    assert.deepEqual(getPausedMarkets(), []);
+    for (const setting of ["miami", "tampa", "Miami, Tampa", "tampa,miami", "tampa,tampa", "miam1", "miami,"]) {
+      process.env.MIAMI_PAUSED_MARKETS = setting;
+      const env = { ...live, MIAMI_MODE: mode, MIAMI_PAUSED_MARKETS: setting };
+      const invalid = setting === "miam1" || setting === "miami,";
+      if (invalid) assert.throws(() => validate(env), /MIAMI_PAUSED_MARKETS/);
+      else assert.doesNotThrow(() => validate(env));
+      const holdMiami = invalid || setting.toLowerCase().includes("miami");
+      const holdTampa = invalid || setting.toLowerCase().includes("tampa");
+      assert.deepEqual([...getPausedMarkets()].sort(), [
+        ...(holdMiami ? ["miami"] : []),
+        ...(holdTampa ? ["tampa"] : []),
+      ]);
+      assert.equal(getMiamiMode(), mode);
+      assert.equal(miamiExperience(mode).live, mode === "connected" && !holdMiami);
+      calls.length = 0;
+      assert.equal((await getMiamiFleet()).length, holdMiami ? 0 : 1);
+      assert.equal((await getTampaFleet()).length, holdTampa ? 0 : 1);
+      for (const city of getPausedMarkets()) {
+        const url = "http://localhost/api/miami/pickup?city=" + city + "&car=mclaren-artura-2";
+        assert.equal((await pickup(new Request(url))).status, 404);
+        assert.equal((await getVehiclePickup(city, "mclaren-artura-2")).missing, true);
+      }
+      if (holdMiami) assert.equal((await trip(new Request("http://localhost/api/miami/trip"))).status, 404);
+      assert.deepEqual(calls, [
+        ...(holdMiami ? [] : [["public_team_fleet", "miami"]]),
+        ...(holdTampa ? [] : [["public_team_fleet", "exotics-by-the-bay"]]),
+      ]);
+    }
+  }
+});
+
 test("production candidate pages are read-only and excluded from indexing", async () => {
   Object.assign(process.env, live);
-  register("./preview-loader.mjs", import.meta.url);
   const { middleware } = await import("../middleware.ts");
   const candidate = "https://abc--driveexotiq-newgen.netlify.app";
   const request = (host, path, method = "GET") => middleware(new NextRequest(host + path, { method }));

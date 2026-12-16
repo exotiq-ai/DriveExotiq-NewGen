@@ -68,8 +68,10 @@ if (hosted) {
   const florida = await page("/florida" + dates);
   assert.match(florida, /Filter by pickup city/);
   assert.ok(florida.includes('href="/request-city' + htmlDates + '"'));
-  assert.match(florida.replaceAll("<!-- -->", ""), /Miami area pickup/);
-  assert.match(florida.replaceAll("<!-- -->", ""), /Tampa area pickup/);
+  for (const market of ["Miami", "Tampa"]) {
+    const card = florida.split('data-market="' + market + '"')[1]?.split("</span>")[0] ?? "";
+    assert.ok(card.includes(market + " area pickup") || /Pickup in [^<]+, FL/.test(card), market);
+  }
   assert.doesNotMatch(florida, /href="https:\/\/book\.exotiq\.rent/);
 }
 assert.match(collection, /role="search" aria-label="Search Miami cars"/);
@@ -81,6 +83,13 @@ assert.match(await page("/miami" + dates + "&scenario=unavailable"), /No cars ma
 const removed = await page("/miami/mclaren-765lt" + dates + "&scenario=removed");
 assert.match(removed, /no longer listed/);
 assert.match(removed, /similar=1/);
+// Next sends a 404 shell before hydrating the segment's recovery links.
+// The browser rehearsal checks the dated links and absence of a booking CTA.
+const retired = await local("/miami/retired-listing-qa" + dates + "&car=mclaren-765lt");
+const recovery = await retired.text();
+assert.equal(retired.status, 404);
+assert.match(recovery, /name="robots" content="noindex/);
+assert.doesNotMatch(recovery, /href="https:\/\/book\.exotiq\.rent/);
 const detail = await page("/miami/mclaren-765lt" + dates);
 assert.match(detail, /Drive Exotiq Miami/);
 if (hosted) {

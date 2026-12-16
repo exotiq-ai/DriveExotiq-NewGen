@@ -48,6 +48,7 @@ function ShortlistPreview({ list }: { list: MiamiCar[] }) {
 
 export function Garage() {
   const context = useMiami();
+  const paused = context.pausedMarkets.includes("miami");
   const { cars, saved, toggleSaved, href, mode, start, end, setDates, ready, today } = context;
   const shared = useSearchParams().get("share");
   const readOnly = shared !== null;
@@ -90,7 +91,7 @@ export function Garage() {
       if (!location.hash.startsWith("#garage=")) return;
       const token = location.hash.slice("#garage=".length);
       history.replaceState(history.state, "", location.pathname + location.search);
-      if (readOnly) return;
+      if (readOnly || paused) return;
       setView("list");
       setMessage("Opening your saved cars…");
       fetch("/api/miami/garage", {
@@ -115,7 +116,7 @@ export function Garage() {
     redeem();
     window.addEventListener("hashchange", redeem);
     return () => window.removeEventListener("hashchange", redeem);
-  }, [readOnly]);
+  }, [readOnly, paused]);
 
   useEffect(() => {
     if (!restore || !restoring.current || readOnly || !ready) return;
@@ -291,7 +292,15 @@ export function Garage() {
           {cars.length > 0 && missing > 0 && (
             <small role="status">Some cars are no longer listed. Ask the concierge for a similar car.</small>
           )}
-          {!ready && !readOnly ? (
+          {paused ? (
+            <div className={s.stack}>
+              <h2>Miami listings are temporarily paused.</h2>
+              <p>Your saved cars are unchanged. Reopen your Garage or email link when listings return.</p>
+              <Link className="dx-textlink" href={href("/miami/concierge", { source: "garage" })}>
+                Ask the concierge <Arrow />
+              </Link>
+            </div>
+          ) : !ready && !readOnly ? (
             <small role="status">Opening your Garage…</small>
           ) : !cars.length ? (
             <div className={s.stack}>

@@ -2,7 +2,7 @@ import "./miami.css";
 import { notFound } from "next/navigation";
 import type { ReactNode } from "react";
 import { getMiamiFleet } from "@/lib/miami/server/fleet";
-import { getMiamiMode, getPausedCars, miamiExperience } from "@/lib/miami/config";
+import { getMiamiMode, getPausedCars, getPausedMarkets, miamiExperience } from "@/lib/miami/config";
 import { miamiToday } from "@/lib/miami/dates";
 import { MiamiProvider } from "./MiamiProvider";
 import { MiamiHeader, MiamiFooter } from "./Navigation";
@@ -21,6 +21,7 @@ export async function MiamiShell({ children }: { children: ReactNode }) {
         {...miamiExperience(mode)}
         mode={mode}
         paused={getPausedCars()}
+        pausedMarkets={getPausedMarkets()}
         today={miamiToday()}
       >
         <MiamiHeader />

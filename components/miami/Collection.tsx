@@ -116,6 +116,29 @@ export function Collection() {
     if (!count) trackMiami("zero_results", { count, dated });
   }
 
+  if (search.pausedMarkets.includes("miami")) {
+    return (
+      <section className={`dx-wrap ${styles.page}`}>
+        <h1 className="dx-title">
+          Miami <em className={styles.collectionAccent}>collection</em>
+        </h1>
+        <div className={styles.panel}>
+          <p>Miami listings are temporarily paused. Our concierge can check options for your dates.</p>
+          <div className="dx-actions">
+            <Link className="dx-primary" href={href("/miami/concierge", { source: "collection" })}>
+              Ask the concierge <Arrow />
+            </Link>
+            {!search.sample && !search.pausedMarkets.includes("tampa") && (
+              <Link className="dx-pill" href={href("/florida")}>
+                Browse Tampa cars
+              </Link>
+            )}
+          </div>
+        </div>
+      </section>
+    );
+  }
+
   return (
     <div className={`dx-wrap ${styles.page}`}>
       <div className={styles.heading}>

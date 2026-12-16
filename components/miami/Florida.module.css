@@ -67,24 +67,6 @@
   text-align: left;
   cursor: pointer;
 }
-.badge {
-  display: flex;
-  gap: 0.44em;
-  align-items: center;
-  position: absolute;
-  top: 0.85em;
-  left: 0.85em;
-  color: var(--dx-fg);
-  padding: 0.5em 0.85em;
-  font-size: clamp(13px, 1.02vw, 16px);
-  font-weight: 600;
-  border-radius: 30px;
-  border: 1px solid #ffffff30;
-  background: #08090cef;
-}
-.badge svg {
-  color: var(--dx-blue);
-}
 .review {
   background: var(--dx-panel);
   color: var(--dx-fg);

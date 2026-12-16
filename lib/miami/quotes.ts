@@ -1,10 +1,11 @@
 import { listingSlug, supplier, type MiamiCar } from "@/lib/miami/catalog";
-import type { MiamiMode } from "@/lib/miami/config";
+import type { Market, MiamiMode } from "@/lib/miami/config";
 import { validTrip } from "@/lib/miami/dates";
 
 type Search = {
   mode: Exclude<MiamiMode, "off">;
   paused: readonly string[];
+  pausedMarkets?: readonly Market[];
   scenario: string;
   start: string;
   end: string;
@@ -37,8 +38,12 @@ export function startingRate(car: Pick<MiamiCar, "daily">): string {
   return Number.isFinite(car.daily) && car.daily >= 0.01 ? "From " + dollars.format(car.daily) + "/day" : "";
 }
 
-export function isRemoved(car: MiamiCar, search: Pick<Search, "mode" | "paused" | "scenario">) {
+export function isRemoved(
+  car: MiamiCar,
+  search: Pick<Search, "mode" | "paused" | "pausedMarkets" | "scenario">,
+) {
   return (
+    search.pausedMarkets?.includes("miami") ||
     search.paused.includes(car.id) ||
     (search.mode === "preview" && search.scenario === "removed" && car.id === "mclaren-765lt")
   );

@@ -1,3 +1,5 @@
+import type { Pickup } from "./pickup";
+
 export const supplier = { key: "miami", name: "Drive Exotiq Miami" } as const;
 export const shortlistLimit = 24;
 export const listingSlug = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
@@ -14,6 +16,7 @@ export type MiamiCar = {
   type: string;
   daily: number;
   minDays: number;
+  pickup?: Pickup;
   image: string;
 };
 

@@ -6,12 +6,12 @@ import { getPausedCars } from "@/lib/miami/config";
 type Props = { params: Promise<{ id: string }> };
 async function vehicle({ params }: Props) {
   const { id } = await params;
-  const car = (await getMiamiFleet()).find((c) => c.id === id);
-  if (!car) notFound();
-  return car;
+  return (await getMiamiFleet()).find((c) => c.id === id);
 }
 export async function generateMetadata(props: Props) {
   const car = await vehicle(props);
+  // Let the page render the local 404 so guests keep their trip dates.
+  if (!car) return { title: "Car unavailable", robots: { index: false, follow: false } };
   const title = car.name + " in the Miami area";
   const description =
     "Explore the " +
@@ -30,5 +30,6 @@ export async function generateMetadata(props: Props) {
 }
 export default async function VehiclePage(props: Props) {
   const car = await vehicle(props);
+  if (!car) notFound();
   return <VehicleDetail car={car} {...await getVehicleDetail(car)} />;
 }

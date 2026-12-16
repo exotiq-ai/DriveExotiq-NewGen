@@ -1,7 +1,8 @@
 import { isPreview } from "@/lib/preview";
 import type { MetadataRoute } from "next";
 import { getPostSlugs } from "@/lib/blog";
-import { getMiamiMode, getPausedCars } from "@/lib/miami/config";
+import { getMiamiMode, getPausedCars, getPausedMarkets } from "@/lib/miami/config";
+import { activeMarkets } from "@/lib/miami/discovery";
 import { getMiamiFleet } from "@/lib/miami/server/fleet";
 import { stories } from "@/lib/miami/stories";
 
@@ -50,10 +51,13 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.6,
   }));
   if (!publishMiami) return [...routes, ...posts];
-  const cars = await getMiamiFleet();
+  const markets = activeMarkets(getPausedMarkets());
+  const miamiOpen = markets.includes("miami");
+  const cars = miamiOpen ? await getMiamiFleet() : [];
   const paused = getPausedCars();
   const miami: MetadataRoute.Sitemap = [
-    "/miami",
+    ...(miamiOpen ? ["/miami"] : []),
+    ...(markets.length ? ["/florida"] : []),
     ...cars.filter((car) => !paused.includes(car.id)).map((car) => "/miami/" + car.id),
     ...stories.map((story) => "/miami/journal/" + story.slug),
   ].map((path) => ({ url: BASE + path, changeFrequency: "weekly", priority: 0.8 }));

@@ -3,7 +3,7 @@ import { register } from "node:module";
 import test from "node:test";
 register("./preview-loader.mjs", import.meta.url);
 
-const { photoBase } = await import("@/lib/miami/server/catalog");
+const { photoBase, toFleet, toTampaFleet } = await import("@/lib/miami/server/catalog");
 const { getMiamiFleet, getTampaFleet } = await import("@/lib/miami/server/fleet");
 
 const tampa = "exotics-by-the-bay";
@@ -17,6 +17,23 @@ const row = {
   min_rental_days: 2,
   hero_image_url: photoBase + "urus.jpg",
 };
+
+test("fleet cards use the listing city and state only, regardless of the team's default or matching slugs", () => {
+  const base = { ...row, city: "Miami Beach", state: "FL", address: "Private pickup instructions" };
+  const [south] = toFleet([{ ...base, pickup_city: " Aventura ", pickup_state: "fl" }]);
+  const [bay] = toTampaFleet([{ ...base, pickup_city: "Tampa", pickup_state: "FL" }]);
+  assert.deepEqual(south.pickup, { city: "Aventura", state: "FL" });
+  assert.deepEqual(bay.pickup, { city: "Tampa", state: "FL" });
+  assert.doesNotMatch(JSON.stringify([south, bay]), /Miami Beach|Private pickup/);
+  for (const fields of [
+    {}, { pickup_city: "Tampa" }, { pickup_city: "Seattle", pickup_state: "WA" },
+    { pickup_city: "1 Main St", pickup_state: "FL" }, { pickup_city: null, pickup_state: "FL" },
+  ]) {
+    const [fallback] = toFleet([{ ...base, ...fields }]);
+    assert.equal(fallback.pickup, undefined);
+    assert.equal(fallback.id, row.vehicle_slug);
+  }
+});
 
 function preview(t, respond) {
   const settings = {

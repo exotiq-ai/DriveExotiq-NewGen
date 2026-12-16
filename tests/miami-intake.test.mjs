@@ -20,6 +20,7 @@ Object.assign(process.env, assisted);
 beforeEach(() => {
   Object.assign(process.env, assisted);
   delete process.env.MIAMI_PAUSED_CARS;
+  delete process.env.MIAMI_PAUSED_MARKETS;
   delete process.env.MIAMI_PUBLISHABLE_KEY;
   process.env.ADMIN_EMAIL = "other-team@example.com";
   delete process.env.MIAMI_REPLY_TO_EMAIL;
@@ -80,7 +81,7 @@ test("assisted mode requires all release flags, database and mail settings", asy
   }
 });
 
-test("connected intake requires a configured feed and writes the exact Miami listing", async () => {
+test("connected intake requires a configured feed and writes the exact Miami listing", async (t) => {
   process.env.MIAMI_MODE = "connected";
   assert.equal(getMiamiMode(), "off");
   process.env.MIAMI_PUBLISHABLE_KEY = "mock-read-only";
@@ -97,16 +98,21 @@ test("connected intake requires a configured feed and writes the exact Miami lis
   });
   const post = (data) => handleMiami(request(data), "inquiry", database, async () => false);
   const exact = { ...trip, carId: "ferrari-488-spider-2", preference: "Ferrari 488 Spider" };
+  const detail = t.mock.method(globalThis, "fetch", async () =>
+    Response.json([{ team_slug: "miami", vehicle_slug: exact.carId, pickup_city: "Miami", pickup_state: "FL" }]),
+  );
   assert.equal((await post(exact)).status, 201);
   assert.equal(saved[0].supplier_key, "miami");
   assert.equal(saved[0].assigned_owner, "Drive Exotiq");
   assert.equal(saved[0].listing_slug, exact.carId);
+  assert.deepEqual(saved[0].payload.listedPickup, { city: "Miami", state: "FL" });
   assert.equal((await post({ ...exact, requestId: randomUUID(), carId: undefined })).status, 201);
   assert.equal(saved[1].listing_slug, undefined);
   assert.equal(saved[1].payload.preference, exact.preference);
   process.env.MIAMI_PAUSED_CARS = exact.carId;
   assert.equal((await post({ ...exact, requestId: randomUUID() })).status, 409);
   assert.equal(saved.length, 2);
+  assert.equal(detail.mock.callCount(), 1);
 });
 
 test("disabled, invalid and preview traffic stays isolated even with live forms", async () => {
@@ -210,6 +216,101 @@ function requestStore({ pending = false, rateLimited = false } = {}) {
   });
   return { database, rows, calls };
 }
+
+test("exact inquiries refresh the listing, preserve separate pickup preferences and replay once", async (t) => {
+  const { database, rows } = requestStore();
+  const { carId, requestId } = trip;
+  const listedPickup = { city: "Aventura", state: "FL" };
+  const selected = {
+    ...trip,
+    pickup: "Miami Beach",
+    listedPickup: { city: "Orlando", state: "FL" },
+  };
+  let sends = 0;
+  const post = (data) =>
+    handleMiami(request(data), "inquiry", database, async () => {
+      sends++;
+      return false;
+    });
+  let fresh = [{ team_slug: "miami", vehicle_slug: carId, pickup_city: "Aventura", pickup_state: "FL" }];
+  const detail = t.mock.method(globalThis, "fetch", async () => Response.json(fresh));
+  process.env.MIAMI_PUBLISHABLE_KEY = "mock-read-only";
+  const first = await post(selected);
+  assert.equal(first.status, 201);
+  const receipt = await first.json();
+  assert.equal(detail.mock.callCount(), 1);
+  const [url, init] = detail.mock.calls[0].arguments;
+  assert.match(url, /\/public_vehicle_by_slug$/);
+  assert.equal(init.cache, "no-store");
+  assert.deepEqual(JSON.parse(init.body), { _team_slug: "miami", _vehicle_slug: carId });
+  assert.equal(rows.get(requestId).payload.pickup, "Miami Beach");
+  assert.deepEqual(rows.get(requestId).payload.listedPickup, listedPickup);
+  assert.equal(receipt.listedPickup, undefined);
+
+  // A move or removal after submission cannot rewrite the first snapshot or
+  // prevent a guest from recovering their original receipt.
+  fresh[0].pickup_city = "Miami";
+  assert.deepEqual(await (await post(selected)).json(), receipt);
+  fresh = [];
+  assert.deepEqual(await (await post(selected)).json(), receipt);
+  assert.deepEqual(rows.get(requestId).payload.listedPickup, listedPickup);
+  assert.equal((await post({ ...selected, requestId: randomUUID() })).status, 400);
+  assert.equal((await post({ ...selected, pickup: "Miami" })).status, 400);
+  fresh = [{ team_slug: "exotics-by-the-bay", vehicle_slug: carId, pickup_city: "Tampa", pickup_state: "FL" }];
+  assert.equal((await post({ ...selected, requestId: randomUUID() })).status, 400);
+  assert.equal(rows.size, 1);
+  assert.equal(sends, 1);
+});
+
+test("unverified exact pickups remain for staff to confirm and other requests skip detail reads", async (t) => {
+  const { database, rows } = requestStore();
+  const detail = t.mock.method(globalThis, "fetch", async () => {
+    throw Error("detail timeout");
+  });
+  process.env.MIAMI_PUBLISHABLE_KEY = "mock-read-only";
+  const post = (data, kind = "inquiry") => {
+    const forged = { ...data, listedPickup: { city: "Miami", state: "FL" } };
+    return handleMiami(request(forged), kind, database, async () => false);
+  };
+  assert.equal((await post(trip)).status, 201);
+  assert.equal((await post(garage, "garage")).status, 201);
+  const custom = { ...trip, requestId: randomUUID(), carId: undefined, preference: "SUV" };
+  assert.equal((await post(custom)).status, 201);
+  const city = {
+    ...custom,
+    requestId: randomUUID(),
+    source: "city-request",
+    pickup: "Local pickup",
+    requestedCity: "Orlando, FL",
+  };
+  assert.equal((await post(city)).status, 201);
+  assert.equal(detail.mock.callCount(), 1);
+  assert.equal(rows.size, 4);
+  for (const row of rows.values()) assert.equal(row.payload.listedPickup, undefined);
+});
+
+test("a Miami hold blocks new exact work but preserves receipt recovery and general inquiries", async () => {
+  const { database, rows } = requestStore();
+  let sends = 0;
+  const post = (form, kind = "inquiry") =>
+    handleMiami(request(form), kind, database, async () => {
+      sends++;
+      return false;
+    });
+  process.env.MIAMI_PAUSED_MARKETS = "tampa";
+  const first = await (await post(trip)).json();
+  const saved = await (await post(garage, "garage")).json();
+  process.env.MIAMI_PAUSED_MARKETS = "miami";
+  assert.equal((await post({ ...trip, requestId: randomUUID() })).status, 409);
+  assert.equal((await post({ ...garage, requestId: randomUUID() }, "garage")).status, 409);
+  assert.deepEqual(await (await post(trip)).json(), first);
+  assert.deepEqual(await (await post(garage, "garage")).json(), saved);
+  const general = { ...trip, requestId: randomUUID(), carId: undefined, preference: "SUV" };
+  assert.equal((await post(general)).status, 201);
+  assert.equal(rows.get(general.requestId).listing_slug, undefined);
+  assert.equal(rows.size, 3);
+  assert.equal(sends, 3);
+});
 
 test("city inquiries are independent leads even when the requested model is in Miami", async () => {
   const { database, rows } = requestStore();

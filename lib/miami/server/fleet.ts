@@ -1,18 +1,17 @@
 import "server-only";
 import { listingSlug, supplier, type MiamiCar } from "@/lib/miami/catalog";
-import { getMiamiMode, getPausedCars, hasMiamiReads } from "@/lib/miami/config";
+import { getMiamiMode, getPausedCars, getPausedMarkets, hasMiamiReads, type Market } from "@/lib/miami/config";
 import { tampaSupplier, type TampaCar } from "@/lib/miami/florida";
-import { validPickup, type PickupResult } from "@/lib/miami/pickup";
+import type { PickupResult } from "@/lib/miami/pickup";
 import { tripDays } from "@/lib/miami/quotes";
-import { publicPhoto, toFleet, toTampaFleet } from "@/lib/miami/server/catalog";
+import { publicPhoto, publicPickup, toFleet, toTampaFleet } from "@/lib/miami/server/catalog";
 
 type Read = "public_team_fleet" | "public_vehicle_by_slug" | "public_fleet_busy" | "public_vehicle_quote";
 type Row = Record<string, unknown>;
-type City = "miami" | "tampa";
 
 // The renter's public project is separate from Drive's private intake database.
 // Only catalog and vehicle detail reads can target Tampa.
-async function read(name: Read, params: Row = {}, city: City = "miami"): Promise<Row[]> {
+async function read(name: Read, params: Row = {}, city: Market = "miami"): Promise<Row[]> {
   const catalog = name === "public_team_fleet" || name === "public_vehicle_by_slug";
   const team = catalog && city === "tampa" ? tampaSupplier : supplier;
   const key = process.env.MIAMI_PUBLISHABLE_KEY?.trim();
@@ -35,7 +34,7 @@ async function read(name: Read, params: Row = {}, city: City = "miami"): Promise
 
 export async function getMiamiFleet(): Promise<MiamiCar[]> {
   const mode = getMiamiMode();
-  if (mode === "off") return [];
+  if (mode === "off" || getPausedMarkets().includes("miami")) return [];
   if (!hasMiamiReads()) {
     if (mode === "preview") return (await import("@/lib/miami/server/preview-fleet")).cars;
     return [];
@@ -49,7 +48,7 @@ export async function getMiamiFleet(): Promise<MiamiCar[]> {
 }
 
 export async function getTampaFleet(): Promise<TampaCar[]> {
-  if (getMiamiMode() === "off" || !hasMiamiReads()) return [];
+  if (getMiamiMode() === "off" || !hasMiamiReads() || getPausedMarkets().includes("tampa")) return [];
   try {
     return toTampaFleet(await read("public_team_fleet", {}, "tampa"));
   } catch {
@@ -58,12 +57,13 @@ export async function getTampaFleet(): Promise<TampaCar[]> {
   }
 }
 
-async function vehicleRow(city: City, slug: string) {
+async function vehicleRow(city: Market, slug: string) {
   if (
     (city !== "miami" && city !== "tampa") ||
     !listingSlug.test(slug) ||
     slug.length > 80 ||
     getMiamiMode() === "off" ||
+    getPausedMarkets().includes(city) ||
     !hasMiamiReads() ||
     (city === "miami" && getPausedCars().includes(slug))
   )
@@ -76,14 +76,10 @@ async function vehicleRow(city: City, slug: string) {
 
 function locationFor(row: Row | null): PickupResult {
   if (!row) return { pickup: null, missing: true };
-  const pickup = {
-    city: typeof row.pickup_city === "string" ? row.pickup_city.trim() : "",
-    state: typeof row.pickup_state === "string" ? row.pickup_state.trim().toUpperCase() : "",
-  };
-  return { pickup: validPickup(pickup) ? pickup : null, missing: false };
+  return { pickup: publicPickup(row), missing: false };
 }
 
-export async function getVehiclePickup(city: City, slug: string) {
+export async function getVehiclePickup(city: Market, slug: string) {
   return locationFor(await vehicleRow(city, slug));
 }
 

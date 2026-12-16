@@ -41,14 +41,16 @@ export function Concierge({
   // the draft intact, including the renter’s reply preferences.
   const car = cityRequest ? "" : query.get("car") || "";
   const q = cityRequest ? "" : query.get("q") || "";
+  const initialCity = cityRequest && query.get("city") === "tampa" ? "Tampa, FL" : "";
   const via = cityRequest ? "city-request" : query.get("source") || "";
   const { assisted } = useMiami();
   const showRari = !cityRequest && !assisted && query.get("rari") === "1";
   const similar = via === "vehicle" && query.get("similar") === "1";
   return (
     <Request
-      key={JSON.stringify([cityRequest, car, q, showRari, similar, via])}
+      key={JSON.stringify([cityRequest, initialCity, car, q, showRari, similar, via])}
       cityRequest={cityRequest}
+      initialCity={initialCity}
       carId={car}
       query={q}
       via={via}
@@ -62,6 +64,7 @@ export function Concierge({
 
 function Request({
   cityRequest,
+  initialCity,
   carId,
   query,
   via,
@@ -71,6 +74,7 @@ function Request({
   teamReview,
 }: {
   cityRequest: boolean;
+  initialCity: string;
   carId: string;
   query: string;
   via: string;
@@ -84,7 +88,7 @@ function Request({
   const preview = mode === "preview";
   const chosen = cityRequest ? undefined : cars.find((car) => car.id === carId);
   const pickupOptions = cityRequest ? cityPickupOptions : pickupAreas;
-  const [city, setCity] = useState("");
+  const [city, setCity] = useState(initialCity);
   const [checkCity, setCheckCity] = useState(false);
   const cityField = useRef<HTMLInputElement>(null);
   const invalidCity = cityRequest && checkCity && !validRequestedCity(city.trim());
@@ -111,11 +115,13 @@ function Request({
   }>();
   const { send, pending, error, setError } = useSubmission("inquiries");
   const screen = useScreen(view);
-  // A model typed for another city must never select a Miami listing.
-  const match = cityRequest ? undefined : requestedCar(cars, preference, carId);
+  // A city request or a search for a replacement from a retired listing
+  // stays with the concierge. Do not auto-select a Miami car by name.
+  const match = cityRequest || (similar && !carId) ? undefined : requestedCar(cars, preference, carId);
   const listing = match && !isRemoved(match, miami) ? match : undefined;
   const location = usePickup("miami", miami.sample ? undefined : listing);
   const requested = location?.missing ? undefined : listing;
+  const unavailable = !!match && !requested;
   const listedPickup = location?.pickup && `Listed pickup in ${location.pickup.city}, ${location.pickup.state}`;
   // Range separators vary across browser and server ICU versions.
   const dates =
@@ -137,6 +143,8 @@ function Request({
       return;
     }
     if (!preference.trim() || !name.trim()) return setError("Enter your preferred car and your name.");
+    if (unavailable && !flexible)
+      return setError("Change your preferred car or select “I’m open to a similar car.”");
     if (
       channel !== "email" &&
       (!/^\+?[\d() .-]+$/.test(phone.trim()) || !/^\d{10,15}$/.test(phone.replace(/\D/g, "")))
@@ -530,8 +538,13 @@ function Request({
                     </div>
                   </div>
                 )}
-                {carId && !chosen && !preference && (
-                  <small>We couldn’t open that listing. Enter the car you’d like us to check.</small>
+                {unavailable && (
+                  <small role="status">
+                    This listing is unavailable. Choose another car or let us look for a similar one.
+                  </small>
+                )}
+                {carId && !chosen && (
+                  <small>We couldn’t open that listing. We’ll use your preferred car as a search request.</small>
                 )}
                 <label className={s.field}>
                   {cityRequest ? "Pickup or delivery" : "Pickup area or delivery"}

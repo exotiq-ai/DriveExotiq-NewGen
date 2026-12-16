@@ -2,6 +2,7 @@ import { createHash, timingSafeEqual } from "node:crypto";
 import { z } from "zod";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { getMiamiMode } from "@/lib/miami/config";
+import { validPickup } from "@/lib/miami/pickup";
 import { publicPhoto } from "@/lib/miami/server/catalog";
 import { isPreview } from "@/lib/preview";
 import { inquiryOwner, staffPassword } from "../../../../lib/miami/server/routing.mjs";
@@ -85,7 +86,7 @@ async function handle(request: Request) {
       if (row.error || detail.error) return fail(503);
       if (!row.data || !detail.data) return fail(404);
       if (row.data.revision !== detail.data.revision) return fail(409);
-      const { name, pickup, flexible, preference, notes, channel, email, phone, vehicle } =
+      const { name, pickup, listedPickup, flexible, preference, notes, channel, email, phone, vehicle } =
         detail.data.payload;
       return json({
         item: {
@@ -94,6 +95,9 @@ async function handle(request: Request) {
           payload: {
             name,
             pickup,
+            ...(row.data.listing_slug && validPickup(listedPickup) && {
+              listedPickup: { city: listedPickup.city, state: listedPickup.state },
+            }),
             ...(row.data.source === "city-request" && { requestedCity: detail.data.payload.requestedCity }),
             flexible,
             preference,

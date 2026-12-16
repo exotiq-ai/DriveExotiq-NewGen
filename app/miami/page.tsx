@@ -1,11 +1,11 @@
 import { Collection } from "@/components/miami/Collection";
+import { getPausedMarkets } from "@/lib/miami/config";
+import { collectionMetadata } from "@/lib/miami/discovery";
 
-export const metadata = {
-  title: "Miami luxury car collection",
-  description:
-    "Compare daily rates for Miami supercars, convertibles and luxury SUVs, then request a reservation on Exotiq.",
-  alternates: { canonical: "/miami" },
-};
+export function generateMetadata() {
+  return collectionMetadata("miami", getPausedMarkets());
+}
+
 export default function MiamiPage() {
   return <Collection />;
 }

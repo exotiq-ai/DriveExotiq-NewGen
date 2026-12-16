@@ -1,6 +1,7 @@
 "use client";
 
 import { FleetImage } from "./FleetImage";
+import { PickupBadge } from "./PickupBadge";
 import { TripPrice } from "./TripPrice";
 import Link from "next/link";
 import Arrow from "@/components/ui/Arrow";
@@ -44,7 +45,10 @@ export function VehicleCard({ car, readOnly = false }: { car: MiamiCar; readOnly
           {removed ? (
             <span>Find a similar car</span>
           ) : (
-            <FleetImage car={car} sizes="(max-width: 560px) 90vw, (max-width: 850px) 44vw, 30vw" />
+            <>
+              <FleetImage car={car} sizes="(max-width: 560px) 90vw, (max-width: 850px) 44vw, 30vw" />
+              {!search.sample && <PickupBadge area="Miami" pickup={car.pickup} />}
+            </>
           )}
         </span>
         <span className={styles.name}>

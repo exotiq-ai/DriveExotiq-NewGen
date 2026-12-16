@@ -3,7 +3,8 @@
 import assert from "node:assert/strict";
 import { chromium } from "playwright";
 
-const origin = "http://127.0.0.1:4318";
+const origin = process.argv[2] || "http://127.0.0.1:4318";
+assert.match(origin, /^http:\/\/127\.0\.0\.1:(4318|4334)$/, "Use the local Drive concierge rehearsal");
 const browser = await chromium.launch();
 try {
   const page = await browser.newPage({ serviceWorkers: "block" });
@@ -75,6 +76,22 @@ try {
   const car = "ferrari-purosangue-2";
   assert.ok(ids.includes("/miami/" + car));
   console.log(count, "distinct vehicle links");
+  // A stale or untrusted car link can carry dates, never a substitute listing.
+  const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
+  const dates = "?start=" + day(10) + "&end=" + day(12);
+  for (const [query, valid] of [[dates, true], ["?start=" + day(10), false]]) {
+    const response = await page.goto(origin + "/miami/retired-listing-qa" + query + "&car=" + car);
+    assert.equal(response.status(), 404);
+    const recovery = page.getByRole("main");
+    await recovery.getByRole("heading", { name: "This car is no longer listed." }).waitFor();
+    assert.equal((await recovery.innerText()).includes("Your dates are still selected"), valid);
+    assert.deepEqual(await recovery.locator("a").evaluateAll((links) => links.map((a) => a.getAttribute("href"))), [
+      "/miami" + (valid ? dates : ""),
+      "/miami/concierge" + (valid ? dates + "&" : "?") + "source=vehicle",
+      ...(sample ? [] : ["/florida" + (valid ? dates : "")]),
+    ]);
+  }
+  console.log("Retired links recover valid dates without a substitute booking");
   for (const [channel, label] of [
     ["email", "email"],
     ["sms", "text"],
