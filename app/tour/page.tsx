@@ -1,7 +1,7 @@
 import { pageMetadata } from "@/lib/site-metadata";
 import "@/app/styles/pages.css";
 import type { Metadata } from "next";
-import Image from "next/image";
+import EditorialImage from "@/components/EditorialImage";
 import Link from "next/link";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -43,12 +43,11 @@ export default function TourPage() {
         </div>
         <figure>
           <div className="ed-photo ed-tour-wide">
-            <Image
+            <EditorialImage
               src="/media/s8-desert-vista.webp"
               alt="The Audi S8 at a desert overlook in the golden light of Tortilla Flats"
               fill
               priority
-              fetchPriority="high"
               sizes="100vw"
             />
           </div>
@@ -110,7 +109,7 @@ export default function TourPage() {
             <div className="ed-gallery">
               <figure>
                 <div className="ed-photo">
-                  <Image
+                  <EditorialImage
                     src="/media/s8-alpine-drive.webp"
                     alt="Audi S8 moving through a Colorado alpine pass"
                     fill
@@ -123,7 +122,7 @@ export default function TourPage() {
               </figure>
               <figure>
                 <div className="ed-photo">
-                  <Image
+                  <EditorialImage
                     src="/media/r8-rain-detail.webp"
                     alt="Rain droplets on the hood and headlight of an Audi R8"
                     fill
