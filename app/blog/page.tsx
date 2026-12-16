@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/site-metadata";
 import "@/app/styles/pages.css";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -6,12 +7,12 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import { getAllPosts } from "@/lib/blog";
 
-export const metadata: Metadata = {
-  title: "The Journal · Notes from the road and the garage",
+export const metadata: Metadata = pageMetadata({
+  title: "The Journal · Car stories and driving routes",
   description:
     "The Drive Exotiq journal. Stories about the cars, the roads, the places, and the people who make the drive worth taking.",
   alternates: { canonical: "/blog" },
-};
+}, "/media/s8-desert-vista.webp");
 export default function BlogIndex() {
   const posts = getAllPosts();
   const featured =

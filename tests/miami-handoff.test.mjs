@@ -4,7 +4,7 @@ import test from "node:test";
 register("./preview-loader.mjs", import.meta.url);
 
 const { handoffUrl, handoffLink } = await import("@/lib/miami/handoff");
-const { setMiamiListingIds, safeAnalyticsProps } = await import("@/lib/analytics-privacy");
+const { setMiamiListingIds, setTampaListingIds, safeAnalyticsProps } = await import("@/lib/analytics-privacy");
 
 const rent = "https://book.exotiq.rent/";
 const miami = rent + "miami/ferrari-purosangue-2/book";
@@ -36,6 +36,7 @@ function browser(t) {
 test("consented handoffs match each placement, preserve dates and keep incoming data out", (t) => {
   const state = browser(t);
   setMiamiListingIds(new Set(["ferrari-purosangue-2"]));
+  setTampaListingIds(new Set(["2021-lamborghini-urus-2"]));
   for (const mode of ["assisted", "connected"]) {
     if (mode === "connected") state.location.origin = "https://www.driveexotiq.com";
     for (const [base, placement, campaign, content, market, event] of [
@@ -57,17 +58,38 @@ test("consented handoffs match each placement, preserve dates and keep incoming 
         });
         assert.deepEqual(calls, [[event, {
           action: base === storefront ? "search_submitted" : "booking_handoff",
+          market,
+          placement,
           dated: query ? "yes" : "no",
           outbound_campaign: campaign,
           outbound_content: content,
           outbound_market: market,
-          ...(base === miami ? { car_id: "ferrari-purosangue-2" } : {}),
+          ...(base === storefront ? {} : { car_id: new URL(base).pathname.split("/")[2] }),
         }]]);
         assert.deepEqual(safeAnalyticsProps(calls[0][1]), calls[0][1]);
       }
     }
   }
   assert.deepEqual(safeAnalyticsProps({ outbound_market: "Orlando, FL", utm_source: "untrusted" }), {});
+});
+
+test("car IDs are exact catalog members scoped to their market, including overlapping slugs", (t) => {
+  browser(t);
+  setMiamiListingIds(new Set(["miami-only", "shared"]));
+  setTampaListingIds(new Set(["tampa-only", "shared"]));
+  for (const [market, team] of [["miami", "miami"], ["tampa", "exotics-by-the-bay"]]) {
+    for (const slug of ["miami-only", "tampa-only", "shared", "private@example.test", "not-a-listing"]) {
+      const expected = [market + "-only", "shared"].includes(slug) ? slug : undefined;
+      const props = safeAnalyticsProps({ market, car_id: slug, action: "car_view" });
+      assert.equal(props.car_id, expected);
+      const capture = t.mock.fn();
+      const destination = rent + team + "/" + slug + "/book";
+      handoffUrl(destination, "assisted", "florida-card", capture);
+      assert.equal(capture.mock.calls[0].arguments[1].car_id, expected);
+    }
+  }
+  assert.equal(safeAnalyticsProps({ market: "miami", outbound_market: "tampa", car_id: "shared" }).car_id, undefined);
+  assert.deepEqual(safeAnalyticsProps({ constructor: "test", market: "private", car_id: "miami-only" }), {});
 });
 
 test("no handoff attribution outside production, with denied or missing consent, GPC or DNT", (t) => {
@@ -78,6 +100,16 @@ test("no handoff attribution outside production, with denied or missing consent,
   };
   check(); // Server render.
   const state = browser(t);
+  for (const [url, placement] of [
+    [storefront, "florida-card"],
+    [tampa, "miami-detail"],
+    [miami, "tampa-hero"],
+    [miami.replace("miami", "unrecognized"), "florida-card"],
+    [miami.replace("exotiq.rent", "exotiq.rent.example"), "miami-detail"],
+  ]) {
+    assert.equal(handoffUrl(url, "assisted", placement, capture), url);
+    assert.equal(capture.mock.callCount(), 0);
+  }
   check("off");
   check("preview");
   for (const signal of [{ globalPrivacyControl: true }, { doNotTrack: "1" }]) {

@@ -1,10 +1,10 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState, type MouseEventHandler, type ReactNode } from "react";
+import { batchSize } from "@/lib/miami/inventory-page";
 import browse from "./Browse.module.css";
 import styles from "./Collection.module.css";
 
-const batchSize = 12;
 const lead = 480;
 
 export function useInventoryPage(range: string) {

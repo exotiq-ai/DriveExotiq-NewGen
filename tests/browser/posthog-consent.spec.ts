@@ -37,6 +37,13 @@ test.describe("PostHog consent lifecycle with isolated real SDK", () => {
       const request = route.request();
       const url = new URL(request.url());
       if (/(^|\.)posthog\.com$/.test(url.hostname)) {
+        if (request.method() === "OPTIONS") {
+          await route.fulfill({ status: 204, headers: {
+            "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true",
+            "Access-Control-Allow-Methods": "POST, GET", "Access-Control-Allow-Headers": "Content-Type",
+          } });
+          return;
+        }
         const safePath = url.pathname.replace(/phc_[A-Za-z0-9_-]+/g, "[public-project-key]");
         result.requests.push(safePath);
         if (/\/array\/[^/]+\/config(?:\.js)?$/.test(url.pathname)) {
@@ -72,7 +79,7 @@ test.describe("PostHog consent lifecycle with isolated real SDK", () => {
               }
             }
           } catch (error) { result.failures.push(`Could not inspect ${url.pathname}: ${String(error)}`); }
-          await route.fulfill({ json: { status: 1 } });
+          await route.fulfill({ headers: { "Access-Control-Allow-Origin": origin, "Access-Control-Allow-Credentials": "true" }, json: { status: 1 } });
           return;
         }
         // Unexpected replay/extension/ingestion endpoints fail the assertion;
@@ -82,12 +89,17 @@ test.describe("PostHog consent lifecycle with isolated real SDK", () => {
         return;
       }
       if (url.origin === origin) {
+        if (url.pathname === "/_next/image") return route.abort("blockedbyclient");
+        if (url.pathname === "/api/miami/pickup" && request.method() === "GET") {
+          return route.fulfill({ json: { pickup: null, missing: false } });
+        }
         if (!["GET", "HEAD"].includes(request.method()) || url.pathname.startsWith("/api/")) {
           result.failures.push(`Blocked application side effect: ${request.method()} ${url.pathname}`);
           await route.fulfill({ status: 503, json: { error: "Test harness forbids provider and form requests" } });
           return;
         }
         const target = new URL(url.pathname + url.search, upstream);
+        if (target.origin !== upstream.origin) return route.abort("blockedbyclient");
         // No redirect may escape this localhost fetch. Browser redirects are
         // intercepted again by this handler before any network operation.
         const response = await route.fetch({ url: target.href, headers: { ...request.headers(), host: upstream.host }, maxRedirects: 0 });
@@ -122,6 +134,7 @@ test.describe("PostHog consent lifecycle with isolated real SDK", () => {
   function assertSafe(result: Harness) {
     expect(result.failures).toEqual([]);
     const allowed = new Set(["$pageview", "$pageleave", "CTA", "Signup", "Form Start", "Validation Error", "Submission Failure", "Garage Selection", "Page Depth", "Film Depth", "Video Play", "Video Progress", "Video Complete", "Video Replay", "Video Failure"]);
+    for (const name of ["Miami Marketplace", "Florida Marketplace", "Tampa Marketplace", "City Request"]) allowed.add(name);
     expect(result.events.filter(event => !allowed.has(event.event)).map(event => event.event)).toEqual([]);
     if (result.events.length > 0) {
       expect(result.tokenFingerprints).toHaveLength(1);
@@ -129,6 +142,7 @@ test.describe("PostHog consent lifecycle with isolated real SDK", () => {
       console.log(`Captured PostHog project fingerprint: ${result.tokenFingerprints[0]}`);
     }
     for (const event of result.events) {
+      expect(JSON.stringify(event)).not.toContain("private-fixture");
       expect(event.properties.$set).toBeUndefined();
       expect(event.properties.$set_once).toBeUndefined();
       expect(event.properties.$snapshot_data).toBeUndefined();
@@ -137,13 +151,64 @@ test.describe("PostHog consent lifecycle with isolated real SDK", () => {
     }
   }
 
+  for (const market of ["miami", "tampa"] as const) {
+    test(`marketplace ${market} car view and outbound click match the same verified listing`, async ({ page, context }) => {
+      test.skip(process.env.POSTHOG_E2E_FLEET !== "1", "Requires a local assisted build with both catalogs.");
+      const miami = market === "miami";
+      const eventName = miami ? "Miami Marketplace" : "Florida Marketplace";
+      const placement = miami ? "miami-detail" : "florida-card";
+      const result = await isolate(context, { consent: !miami });
+      const matching = (action: string) => result.events.filter(e => e.event === eventName && e.properties.action === action);
+      const outbound: string[] = [];
+      await page.route("https://book.exotiq.rent/**", route => {
+        outbound.push(route.request().url());
+        return route.fulfill({ status: 204 });
+      });
+      let path = "/florida";
+      if (miami) {
+        await page.goto(productionOrigin + "/miami");
+        path = await page.locator("#collection-cars article a").first().getAttribute("href") || "";
+        expect(path).toMatch(/^\/miami\/[a-z0-9-]+$/);
+      }
+      await page.goto(productionOrigin + path + "?utm_source=instagram&utm_medium=paid_social&utm_campaign=miami_launch&email=private-fixture");
+      if (miami) {
+        await expect(page.getByRole("dialog", { name: "Cookie consent" })).toBeVisible();
+        expect(result.requests).toEqual([]);
+        await consentAnalytics(page);
+      } else {
+        await expect.poll(() => views(result).length, { timeout: 15000 }).toBe(1);
+        await page.getByRole("button", { name: /^Tampa / }).first().click();
+        await page.locator('#florida-cars article button:has([data-market="Tampa"])').first().click();
+      }
+      const link = page.locator('a[href^="https://book.exotiq.rent/"][href$="/book"]').first();
+      await expect(link).toBeVisible();
+      const listing = new URL((await link.getAttribute("href"))!);
+      expect(listing.pathname.split("/")[1]).toBe(miami ? "miami" : "exotics-by-the-bay");
+      await expect.poll(() => matching("car_view").length, { timeout: 15000 }).toBe(1);
+      expect(matching("booking_handoff")).toHaveLength(0);
+      await link.click();
+      await expect.poll(() => matching("booking_handoff").length).toBe(1);
+      expect(outbound).toHaveLength(1);
+      expect(new URL(outbound[0]).pathname).toBe(listing.pathname);
+      expect(new URL(outbound[0]).searchParams.get("utm_source")).toBe("driveexotiq");
+      for (const action of ["car_view", "booking_handoff"]) {
+        expect(matching(action)).toHaveLength(1);
+        const props = matching(action)[0].properties;
+        expect([props.market, props.placement, props.car_id]).toEqual([market, placement, listing.pathname.split("/")[2]]);
+        expect([props.acquisition_channel, props.utm_source]).toEqual(["paid", "instagram"]);
+      }
+      expect(views(result).map(e => e.properties.is_entry)).toEqual(["yes"]);
+      assertSafe(result);
+    });
+  }
+
   test("no SDK traffic before consent, including form focus and public navigation", async ({ page, context }) => {
     const result = await isolate(context);
     await page.goto(`${productionOrigin}/apply`);
     await expect(page.getByRole("dialog", { name: "Cookie consent" })).toBeVisible();
     await page.locator('input[name="email"]').focus();
-    await page.locator('footer a[href="/marketplace"]').click();
-    await expect(page).toHaveURL(`${productionOrigin}/marketplace`);
+    await page.locator('footer a[href="/sponsor"]').click();
+    await expect(page).toHaveURL(`${productionOrigin}/sponsor`);
     await settle(page);
     expect(result.requests).toEqual([]);
     assertSafe(result);
@@ -155,20 +220,20 @@ test.describe("PostHog consent lifecycle with isolated real SDK", () => {
     await consentAnalytics(page);
     await expect.poll(() => views(result).length, { timeout: 15000 }).toBe(1);
     await page.locator('input[name="email"]').fill("private-fixture@example.com");
-    await page.locator('footer a[href="/marketplace"]').click();
-    await expect(page).toHaveURL(`${productionOrigin}/marketplace`);
+    await page.locator('footer a[href="/sponsor"]').click();
+    await expect(page).toHaveURL(`${productionOrigin}/sponsor`);
     await expect.poll(() => views(result).length, { timeout: 15000 }).toBe(2);
     await page.evaluate(() => {
       window.dispatchEvent(new CustomEvent("cookie-consent-changed"));
       window.dispatchEvent(new Event("storage"));
     });
     await settle(page);
-    expect(views(result).map(event => event.properties.$pathname)).toEqual(["/apply", "/marketplace"]);
+    expect(views(result).map(event => event.properties.$pathname)).toEqual(["/apply", "/sponsor"]);
     expect(new Set(views(result).map(event => event.properties.distinct_id)).size).toBe(1);
     expect(typeof views(result)[0].properties.distinct_id).toBe("string");
     expect(result.configLoads).toHaveLength(1);
     expect(result.events.some(event => event.event === "Form Start" && event.properties.form === "apply")).toBe(true);
-    expect(result.events.some(event => event.event === "CTA" && event.properties.href === "/marketplace")).toBe(true);
+    expect(result.events.some(event => event.event === "CTA" && event.properties.href === "/sponsor")).toBe(true);
     expect(JSON.stringify(result.events)).not.toContain("private-fixture");
     const storage = await page.evaluate(() => [...Object.keys(localStorage), ...Object.keys(sessionStorage)]);
     expect(storage.filter(key => /^(ph_|posthog)/i.test(key))).toEqual([]);
@@ -183,14 +248,14 @@ test.describe("PostHog consent lifecycle with isolated real SDK", () => {
     await expect.poll(() => views(result).length, { timeout: 15000 }).toBe(1);
     await consentAnalytics(page, false);
     const count = result.events.length;
-    await page.locator('footer a[href="/marketplace"]').click();
-    await expect(page).toHaveURL(`${productionOrigin}/marketplace`);
+    await page.locator('footer a[href="/sponsor"]').click();
+    await expect(page).toHaveURL(`${productionOrigin}/sponsor`);
     await page.locator('input[name="email"]').focus();
     await settle(page);
     expect(result.events.length).toBe(count);
     await consentAnalytics(page);
     await expect.poll(() => views(result).length, { timeout: 15000 }).toBe(2);
-    expect(views(result)[1].properties.$pathname).toBe("/marketplace");
+    expect(views(result)[1].properties.$pathname).toBe("/sponsor");
     expect(result.configLoads).toHaveLength(1);
     assertSafe(result);
   });

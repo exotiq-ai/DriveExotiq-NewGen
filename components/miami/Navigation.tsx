@@ -11,7 +11,7 @@ import { Icon } from "./Icon";
 function Brand() {
   const { href } = useMiami();
   return (
-    <Link className="dx-logo" href={href("/")} aria-label="Drive Exotiq home">
+    <Link className="dx-logo" href={href("/")} aria-label="DriveExotiq home">
       <Emblem />
       <span>
         <b>drive</b>exotiq

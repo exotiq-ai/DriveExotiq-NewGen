@@ -1,13 +1,14 @@
+import { pageMetadata } from "@/lib/site-metadata";
 import type { Metadata } from "next";
 import LegalLayout from "@/components/layout/LegalLayout";
 import { getMiamiMode } from "@/lib/miami/config";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   alternates: { canonical: "/privacy" },
   title: "Privacy Policy",
   description:
     "How Drive Exotiq collects, uses, and protects your information.",
-};
+});
 
 export default function PrivacyPage() {
   const mode = getMiamiMode();

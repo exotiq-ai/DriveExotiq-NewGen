@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/site-metadata";
 import "@/app/styles/pages.css";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -7,12 +8,12 @@ import SponsorInquiryForm from "@/components/forms/SponsorInquiryForm";
 import { normalizeSponsorTier } from "@/lib/sponsor";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: "Brand partnerships · Good company. On and off the road.",
+export const metadata: Metadata = pageMetadata({
+  title: "Automotive events and brand partnerships",
   description:
     "Start a brand partnership conversation with Drive Exotiq. Shared experiences, thoughtful storytelling, and a community that loves to drive.",
   alternates: { canonical: "/sponsor" },
-};
+}, "/media/ferrari-r8-lakeside.webp");
 export default async function SponsorPage({
   searchParams,
 }: {

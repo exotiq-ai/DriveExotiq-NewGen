@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/site-metadata";
 import "@/app/styles/pages.css";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -5,12 +6,12 @@ import Link from "next/link";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 
-export const metadata: Metadata = {
-  title: "The Drives · The last Sunday. The first light.",
+export const metadata: Metadata = pageMetadata({
+  title: "Sunrise drives and Cars & Coffee invitations",
   description:
     "Small, invite-only sunrise drives and good company over coffee. Request your Drive Exotiq invite. The next date and route are being planned.",
   alternates: { canonical: "/drives" },
-};
+}, "/media/s8-alpine-drive.webp");
 const FAQ = [
   {
     q: "Who are the drives for?",
@@ -44,6 +45,8 @@ export default function DrivesPage() {
             __html: JSON.stringify({
               "@context": "https://schema.org",
               "@type": "FAQPage",
+              "@id": "https://driveexotiq.com/drives#faq",
+              isPartOf: { "@id": "https://driveexotiq.com/#website" },
               mainEntity: FAQ.map((item) => ({
                 "@type": "Question",
                 name: item.q,

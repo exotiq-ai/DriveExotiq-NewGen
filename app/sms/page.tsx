@@ -1,11 +1,12 @@
+import { pageMetadata } from "@/lib/site-metadata";
 import type { Metadata } from "next";
 import LegalLayout from "@/components/layout/LegalLayout";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   alternates: { canonical: "/sms" },
   title: "SMS Consent & Disclosure",
-  description: "TCPA and CTIA compliant SMS consent and disclosure policy.",
-};
+  description: "How to opt in to Drive Exotiq text messages, get help and stop messages.",
+});
 
 export default function SmsPage() {
   return (

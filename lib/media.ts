@@ -1,5 +1,11 @@
 export type MediaKind = "hero" | "road" | "pair" | "film";
 
+// Keep the server preload and the picture element on exactly the same source.
+export const heroPortrait =
+  "/media/v3/hero-portrait-540.avif 540w, /media/v3/hero-portrait-720.avif 720w, /media/v3/hero-portrait-1080.avif 1080w";
+export const heroLandscape =
+  "/media/v3/hero-landscape-960.avif 960w, /media/v3/hero-landscape-1440.avif 1440w, /media/v3/hero-landscape-1920.avif 1920w, /media/v3/hero-landscape-2560.avif 2560w";
+
 export type MediaPreferences = {
   mobile: boolean;
   saveData?: boolean;

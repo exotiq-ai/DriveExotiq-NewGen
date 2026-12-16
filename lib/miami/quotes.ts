@@ -39,7 +39,7 @@ export function startingRate(car: Pick<MiamiCar, "daily">): string {
 }
 
 export function isRemoved(
-  car: MiamiCar,
+  car: Pick<MiamiCar, "id">,
   search: Pick<Search, "mode" | "paused" | "pausedMarkets" | "scenario">,
 ) {
   return (

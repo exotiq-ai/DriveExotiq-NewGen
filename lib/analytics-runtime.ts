@@ -1,6 +1,6 @@
 import type { PostHog, PostHogConfig, CaptureResult } from "posthog-js";
 import { analyticsAdminPath, analyticsEvents, analyticsPath, safeAnalyticsProps } from "@/lib/analytics-privacy";
-import { createCampaignAttribution } from "@/lib/analytics-attribution";
+import { acquisition, createCampaignAttribution } from "@/lib/analytics-attribution";
 
 type Config = { key: string; host: string; environment: "production" | "preview" };
 type State = { consent: boolean; ready: boolean; pathname: string; origin: string; privacySignal?: boolean; search?: string; referrer?: string };
@@ -13,22 +13,6 @@ export function analyticsPrivacyBlocked(signal?: { globalPrivacyControl?: boolea
 
 export function productionAnalyticsOrigin(origin: string): boolean {
   return origin === "https://driveexotiq.com" || origin === "https://www.driveexotiq.com";
-}
-
-function acquisitionChannel(state: State) {
-  const medium = new URLSearchParams(state.search).get("utm_medium")?.toLowerCase();
-  if (["cpc", "ppc", "paid", "paid_social"].includes(medium || "")) return "paid";
-  if (medium === "email") return "email";
-  if (["social", "organic_social"].includes(medium || "")) return "social";
-  if (medium === "referral") return "referral";
-  if (medium === "qr") return "qr";
-  try {
-    const referrer = new URL(state.referrer || "");
-    if (referrer.origin === state.origin) return "internal";
-    if (/(^|\.)(google\.[a-z.]+|bing\.com|duckduckgo\.com)$/.test(referrer.hostname)) return "search";
-    if (/(^|\.)(facebook\.com|instagram\.com|linkedin\.com|t\.co)$/.test(referrer.hostname)) return "social";
-    return "referral";
-  } catch { return "direct"; }
 }
 
 export function analyticsConfig(input: { preview: boolean; production: boolean; key?: string; previewKey?: string; region?: string }): Config | null {
@@ -45,26 +29,33 @@ export function createAnalyticsRuntime(config: Config | null, state: () => State
   let active = false;
   let lastPage: string | undefined;
   let loadFailed = false;
-  let channel = "direct";
+  let entryPage: string | undefined;
+  const observers = new Set<() => void>();
   const campaign = createCampaignAttribution();
-  const eligible = () => {
-    const current = state();
-    return Boolean(config && current.ready && current.consent && !current.privacySignal && !analyticsAdminPath(current.pathname) &&
+  const allowed = (current: State) => {
+    return Boolean(config && current.consent && !current.privacySignal && !analyticsAdminPath(current.pathname) &&
       (config.environment === "preview" || productionAnalyticsOrigin(current.origin)));
   };
+  const eligible = (current = state()) => current.ready && allowed(current);
   const safeUrl = (raw: string) => {
     try {
-      const url = new URL(raw, state().origin);
-      return url.origin === state().origin ? `${url.origin}${analyticsPath(url.pathname)}` : "";
+      const { origin } = state();
+      const url = new URL(raw, origin);
+      return url.origin === origin ? `${url.origin}${analyticsPath(url.pathname)}` : "";
     } catch { return ""; }
   };
   const beforeSend = (event: CaptureResult | null): CaptureResult | null => {
-    if (!event || !active || !eligible()) return null;
+    const current = state();
+    if (!event || !active || !eligible(current)) return null;
     if (!analyticsEvents.has(event.event) && !["$pageview", "$pageleave"].includes(event.event)) return null;
     const raw = event.properties || {};
-    const currentUrl = typeof raw.$current_url === "string" && safeUrl(raw.$current_url) || `${state().origin}${analyticsPath(state().pathname)}`;
+    const currentUrl = typeof raw.$current_url === "string" && safeUrl(raw.$current_url) || `${current.origin}${analyticsPath(current.pathname)}`;
+    const tags = campaign.properties();
     const properties: Record<string, unknown> = {
-      ...safeAnalyticsProps(raw), ...campaign.properties(), environment: config!.environment, acquisition_channel: channel,
+      ...safeAnalyticsProps(raw), ...tags, environment: config!.environment,
+      ...acquisition(current.origin, current.referrer || "", tags),
+      entry_page: entryPage,
+      ...(event.event === "$pageview" && raw.is_entry === "yes" ? { is_entry: "yes" } : {}),
       // Required SDK ingestion metadata, sourced from config rather than event input.
       token: config!.key,
       $process_person_profile: false,
@@ -78,10 +69,13 @@ export function createAnalyticsRuntime(config: Config | null, state: () => State
     for (const key of ["distinct_id", "$device_id", "$session_id", "$window_id", "$pageview_id"]) {
       if (typeof raw[key] === "string" && /^[a-f0-9-]{16,64}$/i.test(raw[key])) properties[key] = raw[key];
     }
-    for (const [key, value] of Object.entries(raw)) {
-      if (/^\$(viewport|screen|prev_pageview|time|session_duration)/.test(key) && typeof value === "number" && Number.isFinite(value)) properties[key] = value;
+    for (const key of ["$viewport_height", "$viewport_width", "$screen_height", "$screen_width", "$time",
+      "$session_duration", "$prev_pageview_duration", "$prev_pageview_max_scroll", "$prev_pageview_max_scroll_percentage",
+      "$prev_pageview_last_scroll", "$prev_pageview_last_scroll_percentage"]) {
+      if (typeof raw[key] === "number" && Number.isFinite(raw[key])) properties[key] = raw[key];
     }
-    return { ...event, properties };
+    // CaptureResult can also include top-level $set/$set_once and $unset.
+    return { uuid: event.uuid, event: event.event, timestamp: event.timestamp, properties };
   };
 
   const options: Partial<PostHogConfig> = {
@@ -116,6 +110,7 @@ export function createAnalyticsRuntime(config: Config | null, state: () => State
   };
 
   const stop = () => {
+    entryPage = undefined;
     if (!active || !client) return;
     active = false;
     lastPage = undefined;
@@ -126,20 +121,25 @@ export function createAnalyticsRuntime(config: Config | null, state: () => State
     client.opt_out_capturing();
   };
   const page = () => {
-    const path = analyticsPath(state().pathname);
-    if (state().pathname !== lastPage) {
-      lastPage = state().pathname;
-      client?.capture("$pageview", { $current_url: `${state().origin}${path}` });
+    const { origin, pathname } = state();
+    if (pathname !== lastPage) {
+      const first = lastPage === undefined;
+      lastPage = pathname;
+      client?.capture("$pageview", { $current_url: `${origin}${analyticsPath(pathname)}`, ...(first ? { is_entry: "yes" } : {}) });
     }
   };
   return {
     async sync() {
-      if (!eligible()) {
-        if (!state().consent || state().privacySignal) campaign.clear();
+      const current = state();
+      if (!allowed(current)) {
+        if (!current.consent || current.privacySignal) campaign.clear();
         stop(); return;
       }
-      const tags = campaign.capture(state().search);
-      if (loadFailed) return;
+      // Save only approved labels on a consented landing, before fast internal navigation
+      // can strip its tags. Loading the SDK still waits for initial page work.
+      entryPage ??= analyticsPath(current.pathname);
+      campaign.capture(current.search);
+      if (!current.ready || loadFailed) return;
       if (!client) {
         if (!pending) pending = (async () => {
           try {
@@ -154,15 +154,28 @@ export function createAnalyticsRuntime(config: Config | null, state: () => State
       }
       if (!eligible() || !client) return;
       if (!active) {
-        channel = acquisitionChannel({ ...state(), search: tags.utm_medium ? new URLSearchParams(tags).toString() : state().search });
         active = true;
         client.set_config({ capture_heatmaps: false, autocapture: false, capture_pageleave: true, disable_session_recording: true });
         client.opt_in_capturing({ captureEventName: false });
       }
       page();
+      for (const observer of observers) {
+        observers.delete(observer);
+        observer();
+      }
+    },
+    // Only observe a currently mounted view. Do not queue clicks or replay views
+    // of pages that were closed before consent or while the SDK was loading.
+    whenReady(observer: () => void) {
+      if (active && eligible() && state().pathname === lastPage) observer();
+      else observers.add(observer);
+      return () => { observers.delete(observer); };
     },
     capture(event: string, props?: Record<string, string | number>) {
-      if (active && eligible() && analyticsEvents.has(event)) client?.capture(event, safeAnalyticsProps(props));
+      if (!active || !eligible() || !analyticsEvents.has(event)) return;
+      const safe = safeAnalyticsProps(props);
+      // Dispatch outbound events immediately. Keep the SDK’s keepalive and retry support.
+      client?.capture(event, safe, safe.outbound_market ? { send_instantly: true } : undefined);
     },
     stop,
   };

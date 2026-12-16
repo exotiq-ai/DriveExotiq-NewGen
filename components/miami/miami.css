@@ -1014,7 +1014,7 @@ body:has(.dx-market dialog[open]) {
    film and poster together so that the car stays above the date controls. */
 @media (max-width: 480px) and (max-height: 780px) {
   .dx-hero {
-    --dx-film-space: clamp(89vw, 100svh - 290px, 128vw);
+    --dx-film-space: clamp(89vw, 100svh - 305px, 128vw);
     padding: 18px 0 10px;
   }
   .dx-hero picture,

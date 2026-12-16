@@ -13,7 +13,9 @@ export default function AnalyticsListener() {
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | undefined;
     let idle: number | undefined;
-    const sync = () => { void syncAnalytics(); void syncMetaPixel(); void syncGa4(); };
+    // A guest who opts in after the page has loaded should not have to wait
+    // for an idle timer before their current car view can be counted.
+    const sync = () => { void syncAnalytics(document.readyState === "complete"); void syncMetaPixel(); void syncGa4(); };
     const afterLoad = () => {
       if ("requestIdleCallback" in window) {
         idle = window.requestIdleCallback(() => { void syncAnalytics(true); void syncMetaPixel(); void syncGa4(true); }, { timeout: 3000 });
@@ -55,7 +57,7 @@ export default function AnalyticsListener() {
         track("CTA", { action: externalActions[href] });
         return;
       }
-      if (!/^\/(apply|sponsor|marketplace|tour|drives)(\?|$|\/)/.test(href))
+      if (!/^\/(apply|sponsor|marketplace|tour|drives|miami\/(?:garage|concierge)|request-city)(\?|$|\/)/.test(href))
         return;
       track("CTA", { href });
     };
