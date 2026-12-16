@@ -102,20 +102,11 @@
 }
 
 .more {
-  display: grid;
-  justify-items: center;
-  gap: 0.8em;
+  text-align: center;
   margin-top: clamp(28px, 3.5vw, 54px);
-}
-
-.more p {
   color: var(--dx-muted);
   font-size: 0.9em;
   font-variant-numeric: tabular-nums;
-}
-
-.more button {
-  padding-inline: 2em;
 }
 
 @media (max-width: 960px) {

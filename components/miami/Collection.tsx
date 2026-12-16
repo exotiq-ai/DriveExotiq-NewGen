@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState, type MouseEvent } from "react";
+import { useLayoutEffect, useState, type MouseEvent } from "react";
 import Arrow from "@/components/ui/Arrow";
 import { trackMiami } from "@/lib/miami/analytics";
 import { supplier } from "@/lib/miami/catalog";
@@ -16,12 +16,11 @@ import {
 } from "@/lib/miami/browse";
 import { isRemoved, tripDays } from "@/lib/miami/quotes";
 import { DatePicker } from "./DatePicker";
+import { InventoryGrid, useInventoryPage } from "./InventoryGrid";
 import { useMiami } from "./MiamiProvider";
 import { VehicleCard } from "./VehicleCard";
 import styles from "./Collection.module.css";
 import browse from "./Browse.module.css";
-
-const pageSize = 12;
 
 export function Collection() {
   const search = useMiami();
@@ -31,10 +30,8 @@ export function Collection() {
   const [filters, setFilters] = useState(all);
   const input = filters.query;
   const [sort, setSort] = useState("");
-  const [page, setPage] = useState<{ range: string; limit: number }>();
-  const grid = useRef<HTMLDivElement>(null);
   const range = start + "/" + end;
-  const limit = page?.range === range ? page.limit : pageSize;
+  const { limit, setLimit } = useInventoryPage(range);
   const days = tripDays(search);
   const dated = days > 0;
   const timedOut = mode === "preview" && dated && scenario === "timeout";
@@ -85,7 +82,7 @@ export function Collection() {
     window.history.replaceState({ ...window.history.state, miamiCollection }, "");
   }
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     // The in-page return link creates a new history entry. Keep the same
     // search as browser Back, without copying search terms into the URL.
     const saved: BrowseState | undefined = window.history.state?.miamiCollection ?? lastBrowse.current;
@@ -94,22 +91,15 @@ export function Collection() {
     setFilters(saved.filters);
     setExpanded(saved.expanded);
     setSort(saved.order);
-    setPage({ range, limit: saved.limit });
+    // Render the saved rows before restoring a position below the first batch.
+    setLimit(saved.limit);
     const frame = requestAnimationFrame(() => window.scrollTo({ top: saved.offset, behavior: "instant" }));
     return () => cancelAnimationFrame(frame);
-  }, [range, lastBrowse]);
-
-  function showMore() {
-    setPage({ range, limit: limit + pageSize });
-    // Keyboard navigation should resume at the first new result.
-    requestAnimationFrame(() =>
-      grid.current?.children[limit]?.querySelector("a")?.focus({ preventScroll: true }),
-    );
-  }
+  }, [range, lastBrowse, setLimit]);
 
   function apply(next: Filters, submitted = true) {
     setFilters(next);
-    setPage(undefined);
+    setLimit();
     if (!submitted || timedOut || checking || failed || !fleet.length) return;
     const count = matchingCars(options, next).length;
     trackMiami("search_submitted", { count, dated });
@@ -241,7 +231,7 @@ export function Collection() {
               value={sort}
               onChange={(event) => {
                 setSort(event.target.value);
-                setPage(undefined);
+                setLimit();
               }}
             >
               <option value="">Our picks</option>
@@ -292,23 +282,17 @@ export function Collection() {
       )}
       {results.length > 0 ? (
         <>
-          <div ref={grid} className={styles.grid} id="collection-cars" onClickCapture={remember}>
+          <InventoryGrid
+            id="collection-cars"
+            total={results.length}
+            limit={limit}
+            setLimit={setLimit}
+            onClickCapture={remember}
+          >
             {visible.map((car) => (
               <VehicleCard key={car.id} car={car} />
             ))}
-          </div>
-          {results.length > pageSize && (
-            <div className={browse.more}>
-              <p role="status">
-                {visible.length} of {results.length} cars
-              </p>
-              {limit < results.length && (
-                <button type="button" className="dx-pill" onClick={showMore} aria-controls="collection-cars">
-                  Show more cars
-                </button>
-              )}
-            </div>
-          )}
+          </InventoryGrid>
           <aside className={styles.followup}>
             <div>
               <h2>Looking for something else?</h2>

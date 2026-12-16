@@ -9,6 +9,7 @@ import { floridaBooking, floridaListings, type FloridaListing, type TampaCar } f
 import { handoffLink } from "@/lib/miami/handoff";
 import { startingRate } from "@/lib/miami/quotes";
 import { DatePicker } from "./DatePicker";
+import { InventoryGrid, useInventoryPage } from "./InventoryGrid";
 import { FleetImage } from "./FleetImage";
 import { PickupBadge } from "./PickupBadge";
 import { Icon } from "./Icon";
@@ -19,7 +20,6 @@ import f from "./Florida.module.css";
 import browse from "./Browse.module.css";
 
 const cities = ["All Florida", "Miami", "Tampa"] as const;
-const pageSize = 12;
 const keyFor = ({ city, car }: FloridaListing) => city + "/" + car.slug;
 
 function PickupReview({ listing, close }: { listing: FloridaListing; close: () => void }) {
@@ -123,7 +123,7 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
   const [filter, setFilter] = useState<(typeof cities)[number]>("All Florida");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("");
-  const [limit, setLimit] = useState(pageSize);
+  const { limit, setLimit } = useInventoryPage(start + "/" + end);
   const [selected, setSelected] = useState("");
   const matches = carFilter({ ...all, query });
   const fleet = floridaListings(cars, tampa, search).filter(({ car }) => matches(car));
@@ -184,7 +184,7 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
               aria-pressed={city === filter}
               onClick={() => {
                 setFilter(city);
-                setLimit(pageSize);
+                setLimit();
               }}
             >
               {city}{" "}
@@ -206,7 +206,7 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
             autoComplete="off"
             onChange={(e) => {
               setQuery(e.target.value);
-              setLimit(pageSize);
+              setLimit();
             }}
           />
           <span className={f.glass} aria-hidden="true">
@@ -232,7 +232,7 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
               value={sort}
               onChange={(e) => {
                 setSort(e.target.value);
-                setLimit(pageSize);
+                setLimit();
               }}
             >
               <option value="">Our picks</option>
@@ -262,7 +262,13 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
           </a>
         </p>
       )}
-      <div id="florida-cars" className={s.grid}>
+      <InventoryGrid
+        id="florida-cars"
+        total={results.length}
+        limit={limit}
+        setLimit={setLimit}
+        paused={!!choice}
+      >
         {results.slice(0, limit).map((item) => {
           const { city, car } = item;
           const details = listingDetails(car);
@@ -290,7 +296,7 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
             </article>
           );
         })}
-      </div>
+      </InventoryGrid>
       {!results.length && (
         <div className={s.panel}>
           <h2>No matching cars{filter !== "All Florida" ? " in " + filter : ""}.</h2>
@@ -298,16 +304,6 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
           <Link href={request} className="dx-textlink">
             Request a city <Icon name="arrow" />
           </Link>
-        </div>
-      )}
-      {results.length > limit && (
-        <div className={browse.more}>
-          <p>
-            {limit} of {results.length} cars
-          </p>
-          <button type="button" className="dx-pill" onClick={() => setLimit(limit + pageSize)}>
-            Show more cars
-          </button>
         </div>
       )}
       {choice && <PickupReview key={selected + start + end} listing={choice} close={() => setSelected("")} />}

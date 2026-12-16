@@ -61,13 +61,12 @@ try {
     });
   await notice.waitFor();
   const sample = (await notice.innerText()).includes("Sample collection");
-  const more = button("Show more cars");
   const count = Number((await page.getByText(/^12 of \d+ cars$/).innerText()).split(" ")[2]);
   const links = page.locator("#collection-cars article a");
-  while (await more.count()) {
-    const previous = await links.count();
-    await more.click();
-    await links.nth(previous).waitFor({ state: "attached" });
+  assert.equal(await links.count(), 12);
+  for (let visible = 12; visible < count; visible += 12) {
+    await links.nth(visible - 1).evaluate((card) => card.scrollIntoView({ behavior: "instant", block: "end" }));
+    await links.nth(Math.min(visible + 12, count) - 1).waitFor({ state: "attached" });
   }
   const ids = await links.evaluateAll((cards) => cards.map((card) => card.pathname));
   assert.equal(ids.length, count);
@@ -76,6 +75,17 @@ try {
   const car = "ferrari-purosangue-2";
   assert.ok(ids.includes("/miami/" + car));
   console.log(count, "distinct vehicle links");
+  // Returning from a deep listing must render the saved rows before scrolling.
+  const index = Math.min(28, count - 1);
+  await links.nth(index).evaluate((link) => link.scrollIntoView({ behavior: "instant", block: "center" }));
+  const offset = await page.evaluate(() => window.scrollY);
+  await links.nth(index).click();
+  await page.waitForURL(origin + ids[index]);
+  await page.goBack();
+  await links.nth(count - 1).waitFor({ state: "attached" });
+  await page.waitForFunction((y) => Math.abs(window.scrollY - y) < 10, offset);
+  assert.equal(await links.nth(index).getAttribute("href"), ids[index]);
+  console.log("Browser Back restored the collection and scroll position");
   // A stale or untrusted car link can carry dates, never a substitute listing.
   const day = (offset) => new Date(Date.now() + offset * 86400000).toISOString().slice(0, 10);
   const dates = "?start=" + day(10) + "&end=" + day(12);
