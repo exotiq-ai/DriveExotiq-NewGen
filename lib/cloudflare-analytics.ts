@@ -25,7 +25,7 @@ export function cloudflareAnalyticsBootstrap({
     let path;
     try { path = decodeURIComponent(location.pathname).toLowerCase(); }
     catch { return; }
-    if (/^\\/(admin|api)(\\/|$)/.test(path)) return;
+    if (/^\\/(admin|api|miami\\/(garage|concierge))(\\/|$)/.test(path)) return;
     if (document.getElementById("cloudflare-web-analytics-beacon")) return;
     const script = document.createElement("script");
     script.id = "cloudflare-web-analytics-beacon";

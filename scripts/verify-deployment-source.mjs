@@ -3,6 +3,7 @@ import { readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import ts from 'typescript';
+import { validateMiamiBuild } from '../lib/miami/server/readiness.mjs';
 
 export const PRODUCTION_BRANCH = 'production-astra';
 export const PRODUCTION_SITE_ID = 'a9dc6785-ca82-407f-8899-edc4ebf23fd0';
@@ -35,6 +36,7 @@ export function validateDeploymentContext(env, checkoutBranch) {
   if (env.NEXT_PUBLIC_SITE_MODE !== 'production') throw new Error('Production site mode must be production.');
   if (env.NEXT_PUBLIC_SITE_URL !== PRODUCTION_URL) throw new Error(`Production canonical URL must be ${PRODUCTION_URL}.`);
   if (env.NEXT_PUBLIC_FORM_MODE !== 'live') throw new Error('Production form mode must be live.');
+  validateMiamiBuild(env);
 }
 
 async function resolveSource(base) {

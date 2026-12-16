@@ -82,7 +82,7 @@
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: #6ec1e4;
+    background: var(--de-gulf);
     cursor: pointer;
     border: 2px solid #0b0b0f;
   }
@@ -91,7 +91,7 @@
     width: 16px;
     height: 16px;
     border-radius: 50%;
-    background: #6ec1e4;
+    background: var(--de-gulf);
     cursor: pointer;
     border: 2px solid #0b0b0f;
   }
@@ -101,7 +101,7 @@
     appearance: none;
     height: 4px;
     border-radius: 2px;
-    background: rgba(78, 205, 196, 0.2);
+    background: color-mix(in srgb, var(--de-gulf) 20%, transparent);
     outline: none;
   }
 
@@ -256,9 +256,9 @@
   --de-text-2: #aba8a1;
   --de-text-3: #8a887f;
   --de-metal: #c9c6bd;
-  --de-gulf: #6cbde6;
-  --de-gulf-2: #8ed0f0;
-  --de-gulf-soft: rgba(108, 189, 230, 0.12);
+  --de-gulf: #a6d2e9;
+  --de-gulf-2: #c5e2f1;
+  --de-gulf-soft: color-mix(in srgb, var(--de-gulf) 12%, transparent);
   --de-on-gulf: #08222e;
   --de-papaya: #ff5a1f;
   --de-papaya-soft: rgba(255, 90, 31, 0.12);

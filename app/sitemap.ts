@@ -1,6 +1,9 @@
 import { isPreview } from "@/lib/preview";
 import type { MetadataRoute } from "next";
 import { getPostSlugs } from "@/lib/blog";
+import { getMiamiMode, getPausedCars } from "@/lib/miami/config";
+import { getMiamiFleet } from "@/lib/miami/server/fleet";
+import { stories } from "@/lib/miami/stories";
 
 const BASE = "https://driveexotiq.com";
 
@@ -28,10 +31,13 @@ const ROUTES: Array<{
   { path: "/dmca", priority: 0.3, changeFrequency: "yearly" },
 ];
 
-export default function sitemap(): MetadataRoute.Sitemap {
+export const revalidate = 300;
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   if (isPreview) return [];
 
-  const routes = ROUTES.map(({ path, priority, changeFrequency }) => ({
+  const publishMiami = getMiamiMode() !== "off";
+  const published = publishMiami ? ROUTES.filter(({ path }) => path !== "/marketplace") : ROUTES;
+  const routes = published.map(({ path, priority, changeFrequency }) => ({
     url: `${BASE}${path}`,
     changeFrequency,
     priority,
@@ -43,5 +49,13 @@ export default function sitemap(): MetadataRoute.Sitemap {
     changeFrequency: "monthly",
     priority: 0.6,
   }));
-  return [...routes, ...posts];
+  if (!publishMiami) return [...routes, ...posts];
+  const cars = await getMiamiFleet();
+  const paused = getPausedCars();
+  const miami: MetadataRoute.Sitemap = [
+    "/miami",
+    ...cars.filter((car) => !paused.includes(car.id)).map((car) => "/miami/" + car.id),
+    ...stories.map((story) => "/miami/journal/" + story.slug),
+  ].map((path) => ({ url: BASE + path, changeFrequency: "weekly", priority: 0.8 }));
+  return [...routes, ...miami, ...posts];
 }

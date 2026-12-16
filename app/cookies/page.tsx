@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import LegalLayout from "@/components/layout/LegalLayout";
+import { getMiamiMode } from "@/lib/miami/config";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/cookies" },
@@ -9,11 +10,12 @@ export const metadata: Metadata = {
 };
 
 export default function CookiesPage() {
+  const miami = getMiamiMode() !== "off";
   return (
     <LegalLayout
       title="Cookie Policy"
       subtitle="Cookies and Browser Storage on driveexotiq.com"
-      lastUpdated="November 1, 2026"
+      lastUpdated={miami ? "December 15, 2026" : "November 1, 2026"}
     >
       <p>
         This Cookie Policy explains how Drive Exotiq uses cookies and browser storage on
@@ -29,11 +31,17 @@ export default function CookiesPage() {
         preferences and the time you saved them. It has no automatic expiry;
         clearing your browser&rsquo;s site data removes it.
       </p>
-      <p>
+      {miami ? <p>
+        When you save or reopen cars, My Garage keeps vehicle identifiers in
+        local storage on this device until you remove them or clear site data.
+        Miami forms use a temporary identifier in session storage to avoid
+        duplicate requests if the connection drops. These features work independently
+        of optional cookies. Neither storage entry contains your contact details.
+      </p> : <p>
         The current site does not offer renter login, vehicle-search preferences,
         recently viewed vehicle storage, or payment checkout. No optional
         functional storage is currently used.
-      </p>
+      </p>}
 
       <h3>Analytics (require consent)</h3>
       <p>

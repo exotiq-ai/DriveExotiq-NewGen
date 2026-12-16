@@ -1,0 +1,34 @@
+import { notFound } from "next/navigation";
+import { VehicleDetail } from "@/components/miami/VehicleDetail";
+import { getGallery, getMiamiFleet } from "@/lib/miami/server/fleet";
+import { getPausedCars } from "@/lib/miami/config";
+
+type Props = { params: Promise<{ id: string }> };
+async function vehicle({ params }: Props) {
+  const { id } = await params;
+  const car = (await getMiamiFleet()).find((c) => c.id === id);
+  if (!car) notFound();
+  return car;
+}
+export async function generateMetadata(props: Props) {
+  const car = await vehicle(props);
+  const title = car.name + " in Miami";
+  const description =
+    "Explore the " +
+    car.name +
+    " and request availability and a full trip price from Drive Exotiq in Miami.";
+  const url = "/miami/" + car.id;
+  const images = [car.image];
+  return {
+    title,
+    description,
+    alternates: { canonical: url },
+    openGraph: { title, description, url, images },
+    twitter: { card: "summary_large_image", title, description, images },
+    ...(getPausedCars().includes(car.id) && { robots: { index: false, follow: false } }),
+  };
+}
+export default async function VehiclePage(props: Props) {
+  const car = await vehicle(props);
+  return <VehicleDetail car={car} photos={await getGallery(car)} />;
+}

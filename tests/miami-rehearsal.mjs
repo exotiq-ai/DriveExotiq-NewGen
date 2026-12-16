@@ -1,0 +1,121 @@
+// Run only against npm run dev:concierge or an equivalent local preview.
+// Synthetic data and a real local form submission. No mail or admin clients.
+import assert from "node:assert/strict";
+import { chromium } from "playwright";
+
+const origin = "http://127.0.0.1:4318";
+const browser = await chromium.launch();
+try {
+  const page = await browser.newPage({ serviceWorkers: "block" });
+  page.setDefaultTimeout(10000);
+  const failed = [],
+    writes = [];
+  let demo = false;
+  page.on("pageerror", (error) => failed.push(error.message));
+  await page.route("**/*", (route) => {
+    const req = route.request();
+    const url = new URL(req.url());
+    if (url.origin !== origin || url.pathname.startsWith("/api/admin/")) {
+      failed.push("Unexpected external or admin request");
+      return route.abort();
+    }
+    // Exercise the complete grid without asking the image optimizer for every photo.
+    if (req.resourceType() === "image")
+      return route.fulfill({
+        status: 200,
+        contentType: "image/svg+xml",
+        body: '<svg xmlns="http://www.w3.org/2000/svg" width="8" height="5"/>',
+      });
+    if (req.method() !== "GET") {
+      if (!demo || req.method() !== "POST" || url.pathname !== "/api/miami/inquiries") {
+        failed.push("Unexpected write");
+        return route.abort();
+      }
+      writes.push(req.postDataJSON().requestId);
+    }
+    return route.continue();
+  });
+  const button = (name) => page.getByRole("button", { name, exact: true });
+  const resize = (width) => page.setViewportSize({ width, height: 850 });
+  const expectFrameFit = async (width) => {
+    await resize(width);
+    await page.waitForFunction(() => {
+      const frame = document.querySelector("iframe");
+      const body = frame?.contentDocument?.body;
+      return (
+        body?.innerText.includes("Request reference") &&
+        frame.clientHeight >= body.scrollHeight &&
+        body.scrollWidth <= frame.clientWidth &&
+        document.body.scrollWidth <= innerWidth
+      );
+    });
+  };
+
+  await page.goto(origin + "/miami");
+  await page.locator('[data-miami-mode="preview"]').waitFor();
+  await page.getByText("Concierge preview · No emails or bookings", { exact: true }).waitFor();
+  const more = button("Show more cars");
+  const count = Number((await page.getByText(/^12 of \d+ cars$/).innerText()).split(" ")[2]);
+  const links = page.locator("#collection-cars article a");
+  while (await more.count()) {
+    const previous = await links.count();
+    await more.click();
+    await links.nth(previous).waitFor({ state: "attached" });
+  }
+  const ids = await links.evaluateAll((cards) => cards.map((card) => card.pathname));
+  assert.equal(ids.length, count);
+  assert.equal(new Set(ids).size, count);
+  assert.equal(await page.locator('a[href*="book.exotiq.rent"]').count(), 0);
+  const car = "ferrari-purosangue-2";
+  assert.ok(ids.includes("/miami/" + car));
+  console.log(count, "distinct vehicle links and no checkout");
+  for (const [channel, label] of [
+    ["email", "email"],
+    ["sms", "text"],
+    ["phone", "call"],
+  ]) {
+    await resize(channel === "email" ? 1440 : 390);
+    await page.goto(origin + "/miami/concierge?car=" + car + "&source=vehicle");
+    await page.locator('[data-miami-mode="preview"]').waitFor();
+    await button("Fill sample details").click();
+    await page.locator('input[value="Avery Morgan"]').waitFor();
+    demo = true;
+    if (channel !== "email") {
+      await page.getByLabel("How should we reply?").selectOption(channel);
+      await page.getByLabel("Phone number").fill("+1 305 555 0123");
+    }
+    await page.getByLabel(/I agree to be contacted/).check();
+    await button("Preview request").click();
+    await button("See what Starr receives").click();
+    const mail = page.frameLocator("iframe");
+    await mail.getByText("Review request").waitFor();
+    for (const width of [1440, 390]) await expectFrameFit(width);
+    await button("Guest receipt").click();
+    await mail.getByText(/No car has been reserved/).waitFor();
+    for (const width of [390, 1440, 390]) await expectFrameFit(width);
+    await button("Starr’s alert").click();
+    await mail.getByRole("link", { name: "Review request" }).click();
+    await page.getByText("Listing · " + car).waitFor();
+    await page.getByText("Request · " + writes.at(-1)).waitFor();
+    await button("Preview " + label).click();
+    await page.getByText(/Hi Avery, this is Starr/).waitFor();
+    assert.equal(await page.locator('a[href^="mailto:"],a[href^="sms:"],a[href^="tel:"]').count(), 0);
+    await page.getByRole("combobox", { name: "Status", exact: true }).selectOption("checking");
+    await button("Save changes").click();
+    await page
+      .getByLabel("Requests", { exact: true })
+      .getByText("Needs reply", { exact: true })
+      .waitFor({ state: "attached" });
+    await page.getByRole("textbox", { name: "Owner", exact: true }).fill("Backup");
+    await page.getByLabel("I’ve replied to the guest").check();
+    await button("Save changes").click();
+    await page.getByText(/Replied in/).waitFor();
+    assert.equal(await page.getByRole("textbox", { name: "Owner", exact: true }).inputValue(), "Backup");
+    assert.ok(await page.evaluate(() => document.body.scrollWidth <= innerWidth));
+    console.log(channel, "local alerts, responsive email, reply and reassignment passed");
+  }
+  assert.equal(writes.length, 3);
+  assert.deepEqual(failed, []);
+} finally {
+  await browser.close();
+}

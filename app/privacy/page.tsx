@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import LegalLayout from "@/components/layout/LegalLayout";
+import { getMiamiMode } from "@/lib/miami/config";
 
 export const metadata: Metadata = {
   alternates: { canonical: "/privacy" },
@@ -9,11 +10,12 @@ export const metadata: Metadata = {
 };
 
 export default function PrivacyPage() {
+  const mode = getMiamiMode();
   return (
     <LegalLayout
       title="Privacy Policy"
       subtitle="How Drive Exotiq Collects, Uses, and Protects Your Information"
-      lastUpdated="November 1, 2026"
+      lastUpdated={mode === "off" ? "November 1, 2026" : "December 16, 2026"}
     >
       <p>
         Exotiq Inc., doing business as Drive Exotiq (&ldquo;Drive Exotiq,&rdquo;
@@ -33,6 +35,17 @@ export default function PrivacyPage() {
         accounts or booking checkout.
       </p>
 
+      {mode !== "off" && <>
+        <h3>Miami trip inquiries and My Garage</h3>
+        <p>
+          We use your car selection and trip dates to check availability and pricing. When you follow a booking link, book.exotiq.rent receives the selected car and any trip dates in the link. With analytics consent, we also include campaign labels identifying the Drive Exotiq page and link.{" "}
+          Cars you save stay in this browser until removed. Anyone with a shared
+          shortlist link can see the selected cars and any dates you included.{" "}
+          {mode === "preview"
+            ? "Miami preview forms validate your entries without storing your submission or sending an email."
+            : "We store your contact information, trip details, preferences and consent choices to respond to your inquiry or email your saved cars. We may share relevant trip details with rental partners to check availability and pricing. A private Garage email link expires in 30 days. That expiry does not delete the underlying record. Marketing updates require a separate choice."}
+        </p>
+      </>}
       <h3>Automatic Collection</h3>
       <p>
         Technical information can include IP address, browser/device information

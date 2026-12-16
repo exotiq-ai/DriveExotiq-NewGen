@@ -12,7 +12,7 @@ test('without the preview flag production crawlers and sitemap remain enabled', 
   const { default: robots } = await import('../app/robots.ts');
   const { default: sitemap } = await import('../app/sitemap.ts');
   assert.equal(robots().sitemap, 'https://driveexotiq.com/sitemap.xml');
-  assert.ok(sitemap().some(({ url }) => url === 'https://driveexotiq.com/apply'));
+  assert.ok((await sitemap()).some(({ url }) => url === 'https://driveexotiq.com/apply'));
 });
 
 test('without the preview flag middleware permits admin and adds no noindex header', async () => {

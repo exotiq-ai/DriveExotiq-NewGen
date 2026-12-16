@@ -10,7 +10,7 @@ delete process.env.NEXT_PUBLIC_SITE_MODE;
 test('sitemap includes real public pages and stories without invented modification dates', async () => {
   const { default: sitemap } = await import('../app/sitemap.ts');
   const { getPostSlugs } = await import('../lib/blog.ts');
-  const entries = sitemap();
+  const entries = await sitemap();
   const urls = entries.map(({ url }) => url);
   assert.equal(new Set(urls).size, urls.length);
   assert.ok(urls.includes('https://driveexotiq.com'));

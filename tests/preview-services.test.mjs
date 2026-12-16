@@ -82,7 +82,7 @@ test('preview robots excludes every crawler and advertises no production sitemap
 
 test('preview sitemap exposes no production URLs', async () => {
   const { default: sitemap } = await import('../app/sitemap.ts');
-  assert.deepEqual(sitemap(), []);
+  assert.deepEqual(await sitemap(), []);
 });
 
 test('preview middleware marks documents, API, metadata, assets, and errors noindex', async () => {

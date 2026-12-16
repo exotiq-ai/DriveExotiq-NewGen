@@ -1,10 +1,15 @@
 import type { Metadata } from "next";
 import HomeExperience from "@/components/home/HomeExperience";
+import { getMiamiMode } from "@/lib/miami/config";
+import { MiamiShell } from "@/components/miami/MiamiShell";
+import { MiamiHome } from "@/components/miami/MiamiHome";
 
-const DESCRIPTION =
-  "Good cars. Better company. Join the Drive Exotiq community for sunrise drives, stories from the road, and exotic car rentals coming soon at exotiq.rent.";
+const miami = getMiamiMode() !== "off";
+const DESCRIPTION = miami
+  ? "Discover luxury and exotic car rentals in Miami. Explore the collection, save favorites and request your full trip price with Drive Exotiq."
+  : "Good cars. Better company. Join the Drive Exotiq community for sunrise drives, stories from the road, and exotic car rentals coming soon at exotiq.rent.";
 export const metadata: Metadata = {
-  title: "Good Cars. Better Company.",
+  title: miami ? "Luxury and exotic car rentals in Miami" : "Good Cars. Better Company.",
   description: DESCRIPTION,
   alternates: { canonical: "/" },
   openGraph: {
@@ -28,6 +33,18 @@ export const metadata: Metadata = {
     images: ["/media/v2/hero-og.jpg"],
   },
 };
-export default function Home() {
+export default async function Home({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  if (miami) {
+    await searchParams;
+    return (
+      <MiamiShell>
+        <MiamiHome />
+      </MiamiShell>
+    );
+  }
   return <HomeExperience />;
 }

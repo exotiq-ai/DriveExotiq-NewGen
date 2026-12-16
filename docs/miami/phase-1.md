@@ -1,0 +1,59 @@
+# Drive Exotiq Miami marketplace
+
+Drive Exotiq Miami (`miami`) controls the catalog and the booking record, including ARK inventory. Drive handles discovery, dates, the Garage and concierge help. [The hosted booking app](https://book.exotiq.rent/miami) handles pickup times, booking requests, approval, identity and payment.
+
+## Local concierge rehearsal
+
+With Node 22, run `npm ci` in the website directory and start `npm run dev:concierge`. Open [the Miami collection](http://127.0.0.1:4318/miami) using the exact loopback address. The walkthrough is available only on the configured local host. It keeps calendar reads, checkout and email delivery off.
+
+To use the public Miami fleet, set the renter project’s public read key as `MIAMI_PUBLISHABLE_KEY` in the server environment before startup. The collection showed 215 cars on December 16, 2026. The count changes with inventory. Without the key, the preview labels its 27 sample cars. No private intake credentials are needed.
+
+1. Search for **Purosangue**, select a color and choose **Request a trip total**.
+2. Choose **Fill sample details** to try a hotel delivery with a fictional guest. Check the dates and contact permission, then select **Preview request**.
+3. Select **See what Starr receives** to open the matching alert. [Rehearse Starr’s workflow](operations.md#staff-rehearsal) with that same inquiry.
+
+With the rehearsal running and Playwright Chromium installed, run `npm run test:concierge` in a second terminal. It checks every catalog link for uniqueness, then rehearses the three reply channels with fictional guests. The browser blocks external requests and substitutes images during this automated check. Inspect photos separately.
+
+## Run the preview
+
+For the standard guest preview, run `npm run dev:miami` on port 4317. With the public read key, this preview can show current trip totals and open live booking links. Keep private intake credentials separate.
+
+Search for Purosangue and pick a color. Check the dates and listing on the inquiry. Go back with the collection link and check the same results. Try a custom search with no match. Select hotel delivery and check the receipt for the preference, dates, requested delivery and no charge. A guest who chooses “Find a similar car” can review or clear that option before sending.
+
+For an optimized local build, use the same settings at build and runtime. To preview the assisted guest experience without checkout, export `MIAMI_PREVIEW_ASSISTED=1` before both commands. The local inbox walkthrough uses the dedicated rehearsal above.
+
+```sh
+export MIAMI_MODE=preview NEXT_PUBLIC_SITE_MODE=preview NEXT_PUBLIC_FORM_MODE=preview
+export NEXT_PUBLIC_SITE_URL=http://127.0.0.1:4317
+npm run build
+npm run start -- --hostname 127.0.0.1 --port 4317
+```
+
+Preview email and concierge forms simulate submissions. When enabled, booking links open the **live** renter site. Stop at the first booking screen when testing against public inventory. Use an isolated payment test environment to practice booking submission, approval, payment, cancellation and refunds.
+
+## Walk the customer journey
+
+1. [Find cars](http://127.0.0.1:4317/) shows the published collection. Without dates, cards show daily rates and a vehicle page can open its exact listing on the hosted site.
+2. [Search January 15–17, 2027](http://127.0.0.1:4317/miami?start=2027-01-15&end=2027-01-17) or choose future dates. Check filters, show more and browser Back. Use My Garage to compare and share. Public links contain listing IDs and dates. Each share or email contains up to 24 cars from the selected page.
+3. [Open the McLaren](http://127.0.0.1:4317/miami/mclaren-765lt?start=2027-01-15&end=2027-01-17). Compare the listing, dates and total with [the hosted booking step](https://book.exotiq.rent/miami/mclaren-765lt/book?start=2027-01-15&end=2027-01-17). Check a repeated model such as `ferrari-purosangue-2` to ensure the listing suffix survives.
+4. Test [unavailable](http://127.0.0.1:4317/miami?start=2027-01-15&end=2027-01-17&scenario=unavailable), [timeout](http://127.0.0.1:4317/miami?start=2027-01-15&end=2027-01-17&scenario=timeout) and [paused](http://127.0.0.1:4317/miami/mclaren-765lt?scenario=removed) in preview. For price changes, intercept only the local trip request ending in `&recheck=1` and return an alternate integer `cents` value. The guest should stay on Drive until accepting the revised price. A 409 with `unavailable: true` should offer alternatives.
+5. Run `npm run test:miami` and `npm run test:http -- http://127.0.0.1:4317` against the local preview. Run `npm test`, `npm run typecheck` and `npm run lint` with normal project defaults.
+
+## Data and safeguards
+
+- [Fleet reads](../../lib/miami/server/fleet.ts) use `public_team_fleet` and `public_vehicle_by_slug` for Miami only. The catalog and gallery use a three-minute revalidation interval. Photos must be public vehicle images. Missing covers stay out of the collection. A configured outage offers concierge help. No sample data replaces an unavailable feed.
+- The listing slug identifies each selectable vehicle. Never replace an old ARK listing based only on a model match. Its old local Garage data stays separate. Legacy links with no match can return to the collection or request help. Confirm slug stability and any exact legacy mapping with the rental team.
+- [The trip route](../../app/api/miami/trip/route.ts) checks `public_fleet_busy` for the full date range, including return day. Minimum rental lengths are enforced. Only cards near the viewport request `public_vehicle_quote`. The default initial price matches checkout's explicit exclusion of optional protection. No selection or waiver is sent to checkout. Validate USD, charged days and integer `grand_total_cents`. Never calculate totals from a day rate. Dates, quotes and availability reads are uncached.
+- Dated continuation checks the calendar and amount again before opening `https://book.exotiq.rent/miami/{vehicle_slug}/book?start=YYYY-MM-DD&end=YYYY-MM-DD`. In connected mode, an analytics opt-in without a browser privacy signal adds four fixed referral labels (`driveexotiq`, `referral`, `miami`, `detail`). No visitor IDs, incoming tracking parameters, search text or guest details pass through. The consent-gated `Miami Marketplace` event with action `booking_handoff` measures a click. Its outbound fields keep the inbound campaign intact. Reconcile bookings separately in Command Center.
+- Category filters use supplied body styles when available, with editorial model groupings as fallback. Check body types, colors and covers before featuring cars in campaigns.
+
+## Release modes
+
+| Setting | Guest behavior |
+| --- | --- |
+| Off or unset | Original Astra and waitlist. Miami routes closed. |
+| Preview | Requires preview site mode. Simulated intake. Optional public inventory and real booking links. |
+| Assisted | Live intake with manual confirmation and no checkout buttons. A production build needs the public catalog key. A feed outage leaves custom requests available. |
+| Connected | Live intake, public catalog, trip totals and hosted booking. Requires the public key plus all assisted settings. |
+
+Use lowercase values for `MIAMI_MODE`. Both production modes require [the staff and provider settings](operations.md). Set `MIAMI_PAUSED_CARS` to comma-separated Miami listing slugs to withhold cars. Keep build and runtime settings aligned. Rebuild to switch modes. If the checkout path fails, switch to assisted mode after confirming staff coverage. Continue working existing requests. Turning Miami off also closes Garage link redemption.

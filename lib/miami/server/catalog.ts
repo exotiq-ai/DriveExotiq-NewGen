@@ -1,0 +1,97 @@
+import "server-only";
+import { supplier, listingSlug, type MiamiCar } from "@/lib/miami/catalog";
+import { featured } from "@/lib/miami/merchandising";
+
+export const photoBase = "https://qdvevfplstxatlqchezx.supabase.co/storage/v1/object/public/vehicle-photos/";
+export function publicPhoto(value: unknown): value is string {
+  if (typeof value !== "string" || !value.startsWith(photoBase)) return false;
+  try {
+    const url = new URL(value);
+    return url.href.startsWith(photoBase) && !url.search && !url.hash;
+  } catch {
+    return false;
+  }
+}
+
+// Editorial groupings for the Miami fleet. The provider currently leaves body_type empty.
+function category(brand: string, model: string, body: string) {
+  switch (body) {
+    case "convertible":
+      return "Convertibles";
+    case "luxury-suv":
+      return "SUVs";
+    case "supercar":
+    case "hypercar":
+      return "Supercars";
+    case "sports-car":
+      return "Sports cars";
+    case "luxury-sedan":
+    case "grand-tourer":
+      return "Luxury";
+  }
+  if (
+    /convertible|roadster|spyder|spider|cabriolet|\bGTC\b|Dawn|Portofino|California T/i.test(
+      body + " " + model,
+    )
+  )
+    return "Convertibles";
+  if (
+    /\bsuv\b|urus|cullinan|purosangue|bentayga|cayenne|macan|\bG(?:L[ES]|\d)|BRABUS|escalade|cybertruck|range rover|suburban|defender|levante|discovery|lyriq|\bX[57]\b/i.test(
+      body + " " + model,
+    )
+  )
+    return "SUVs";
+  if (
+    ["Ferrari", "Lamborghini", "McLaren"].includes(brand) ||
+    /R8|911 GT|911 Turbo|GT-R|Corvette Z06/i.test(model)
+  )
+    return "Supercars";
+  if (/coupe|sport|911|Corvette|Vantage|^M[23458]|AMG GT|^S5/i.test(model)) return "Sports cars";
+  return "Luxury";
+}
+
+type Row = Record<string, unknown>;
+const clean = (s: unknown) => (typeof s === "string" ? s.trim() : "");
+
+export function toFleet(rows: Row[]): MiamiCar[] {
+  const byId = new Map<string, MiamiCar>();
+  for (const row of rows) {
+    const slug = clean(row.vehicle_slug);
+    const brand = clean(row.make);
+    const model = clean(row.model);
+    if (
+      !brand ||
+      !model ||
+      !publicPhoto(row.hero_image_url) ||
+      slug.length > 80 ||
+      !listingSlug.test(slug) ||
+      ["garage", "concierge", "journal"].includes(slug)
+    )
+      continue;
+    if (byId.has(slug)) throw new Error("Duplicate Miami listing");
+    const daily = Number(row.daily_rate);
+    const min = Number(row.min_rental_days);
+    byId.set(slug, {
+      id: slug,
+      slug,
+      supplier,
+      brand,
+      model,
+      name: brand + " " + model,
+      color: clean(row.color),
+      ...(typeof row.year === "number" &&
+      Number.isInteger(row.year) &&
+      row.year >= 1886 &&
+      row.year <= new Date().getUTCFullYear() + 1
+        ? { year: row.year }
+        : {}),
+      image: row.hero_image_url,
+      daily: Number.isFinite(daily) && daily > 0 ? daily : 0,
+      minDays: Number.isInteger(min) && min > 0 ? min : 1,
+      type: category(brand, model, clean(row.body_type)),
+    });
+  }
+  const first = featured.flatMap((id) => byId.get(id) ?? []);
+  const rest = [...byId.values()].filter((c) => !featured.includes(c.id));
+  return first.concat(rest);
+}

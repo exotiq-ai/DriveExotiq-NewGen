@@ -4,7 +4,7 @@
   --site-paper: #eeeae2;
   --site-ivory: #f0ede6;
   --site-muted: #a5a6a4;
-  --site-blue: #6cbde6;
+  --site-blue: var(--de-gulf);
   --site-orange: #ff5a1f;
   --site-line: rgba(240, 237, 230, 0.18);
   --site-mobile-body: 1rem;
@@ -53,7 +53,7 @@ body {
   margin-right: 10px;
   background: var(--site-blue);
   vertical-align: middle;
-  box-shadow: 0 0 14px #6cbde655;
+  box-shadow: 0 0 14px color-mix(in srgb, var(--site-blue) 33%, transparent);
 }
 .site-button {
   display: inline-flex;
@@ -75,7 +75,7 @@ body {
     transform 0.25s;
 }
 .site-button:hover {
-  background: #9bd3ef;
+  background: var(--de-gulf-2);
   transform: translateY(-2px);
 }
 .site-button .site-arrow {
@@ -451,8 +451,8 @@ body {
 }
 .site-preview-note {
   padding: 16px 18px;
-  border: 1px solid #6cbde640;
-  background: #6cbde609;
+  border: 1px solid color-mix(in srgb, var(--site-blue) 25%, transparent);
+  background: color-mix(in srgb, var(--site-blue) 3.5%, transparent);
   color: #c3d8e3;
   font-size: 12px;
   line-height: 1.6;
