@@ -53,7 +53,7 @@ export async function handleMiami(
   getFleet = getMiamiFleet,
 ) {
   const mode = getMiamiMode();
-  if (mode === "off") return json({ error: "Miami requests are currently closed." }, 404);
+  if (mode === "off") return json({ error: "Requests are currently closed." }, 404);
   const preview = mode === "preview" || isFormPreview || isPreview;
   if (
     request.headers.get("sec-fetch-site") === "cross-site" ||
@@ -69,7 +69,13 @@ export async function handleMiami(
     if (kind === "garage" && "token" in raw) return await redeem(raw.token, preview, database);
     if (typeof raw.website === "string" && raw.website.trim()) return json({ success: true, preview }, 201);
     const parsed = (kind === "inquiry" ? inquiry : garage).safeParse(raw);
-    if (!parsed.success) return json({ error: "Please check your dates, car and contact details." }, 400);
+    if (!parsed.success) {
+      const error =
+        raw.source === "city-request"
+          ? "Please check your city, dates, car and contact details."
+          : "Please check your dates, car and contact details.";
+      return json({ error }, 400);
+    }
     const { requestId, ...payload } = parsed.data;
     const result = { success: true, preview, requestId };
 

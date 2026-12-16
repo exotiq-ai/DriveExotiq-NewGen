@@ -188,6 +188,18 @@
 .split.preview {
   align-items: start;
 }
+.split.cityRequest {
+  align-items: start;
+}
+.cityRequest h1 em {
+  color: var(--dx-gold);
+}
+.cityRequest .row {
+  justify-content: space-between;
+}
+.cityRequest input[aria-invalid="true"] {
+  border-color: #ffb9af;
+}
 .shortlist :global(.dx-kicker) {
   margin-bottom: 1.35em;
 }

@@ -25,6 +25,7 @@ type Row = {
   pickup_date: string;
   return_date: string;
   listing_slug: string | null;
+  source?: string | null;
   assigned_owner: string;
   status: keyof typeof states;
   first_response_at: string | null;
@@ -38,6 +39,7 @@ export type Inquiry = Row & {
     name: string;
     vehicle?: VehicleSnapshot;
     pickup: string;
+    requestedCity?: string;
     flexible: boolean;
     preference?: string;
     notes?: string;
@@ -78,6 +80,7 @@ function trip(row: Row) {
 }
 
 function car(row: Row) {
+  if (row.source === "city-request") return "City request";
   if (!row.listing_slug) return "Custom car request";
   return row.listing_slug
     .replace(/^mclaren-/, "McLaren-")
@@ -156,7 +159,9 @@ function Detail({
         <div className={d.vehicle}>
           {payload.vehicle && <Image src={payload.vehicle.image} alt="" width={132} height={82} />}
           <div>
+            {payload.requestedCity && <strong>City request · {payload.requestedCity}</strong>}
             <h3>{payload.vehicle?.name || payload.preference || car(item)}</h3>
+            {payload.requestedCity && <p className={s.meta}>Check local coverage before offering a car.</p>}
             {payload.vehicle?.details && <strong>{payload.vehicle.details}</strong>}
             {item.listing_slug && <p className={s.meta}>Listing · {item.listing_slug}</p>}
           </div>
@@ -355,7 +360,7 @@ function LiveInbox() {
     return (
       <form className={s.login + " ph-no-capture"} method="post" onSubmit={login}>
         <p className={s.meta}>Staff access</p>
-        <h2>Miami concierge</h2>
+        <h2>Drive Exotiq concierge</h2>
         <label>
           Miami staff password
           <input required type="password" name="password" autoComplete="current-password" disabled={busy} />
@@ -455,7 +460,7 @@ function Desk({
       <div className={s.row}>
         <div>
           <h2 tabIndex={-1} ref={heading}>
-            Miami concierge
+            Drive Exotiq concierge
           </h2>
           <p className={d.target}>
             <svg
@@ -511,7 +516,7 @@ function Desk({
             <strong>
               {total} {total === 1 ? "request" : "requests"}
             </strong>
-            <p className={s.meta}>{total ? "Unanswered first · Miami time" : "No requests yet."}</p>
+            <p className={s.meta}>{total ? "Unanswered first · Eastern time" : "No requests yet."}</p>
           </div>
           <div className={s.list} key={offset}>
             {items.map((row) => (

@@ -5,7 +5,7 @@ import s from "@/app/admin/miami/queue.module.css";
 import d from "./Desk.module.css";
 
 export function GuestContact({ item, demo, dates }: { item: Inquiry; demo: boolean; dates: string }) {
-  const { name, channel, email, phone, pickup } = item.payload;
+  const { name, channel, email, phone, pickup, requestedCity } = item.payload;
   const [show, setShow] = useState(false);
   const delivery = /delivery/i.test(pickup);
   return (
@@ -38,10 +38,21 @@ export function GuestContact({ item, demo, dates }: { item: Inquiry; demo: boole
         <div className={d.draft}>
           <p className={d.caption}>Sample first reply · Local only</p>
           <p>
-            Hi {name.trim().split(/\s+/)[0]}, this is the Drive Exotiq team. We’re checking
-            availability for {dates}
-            {delivery ? " and whether we can arrange " + pickup.replace(/ request$/i, "").toLowerCase() : ""}.
-            We’ll follow up with the full trip total{delivery ? ", including any delivery fee" : ""}.
+            Hi {name.trim().split(/\s+/)[0]}, this is the Drive Exotiq team.{" "}
+            {requestedCity ? (
+              <>
+                We’re checking whether we can arrange a rental in {requestedCity} for {dates}. We’ll follow up
+                with what we find.
+              </>
+            ) : (
+              <>
+                We’re checking availability for {dates}
+                {delivery
+                  ? " and whether we can arrange " + pickup.replace(/ request$/i, "").toLowerCase()
+                  : ""}
+                . We’ll follow up with the full trip total{delivery ? ", including any delivery fee" : ""}.
+              </>
+            )}
           </p>
         </div>
       )}

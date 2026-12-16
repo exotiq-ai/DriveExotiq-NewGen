@@ -94,6 +94,31 @@ test("older inquiries use the selected ID, while custom requests never reflect t
   }
 });
 
+test("city notices identify the requested city while keeping private preferences and notes in the inbox", () => {
+  const payload = { ...trip.payload, carId: undefined, source: "city-request", requestedCity: "Orlando, FL" };
+  const row = { ...trip, listing_slug: null, payload };
+  for (const target of ["guest", "staff"]) {
+    const { subject, text, html } = message(row, target);
+    assert.match(subject, /city request/i);
+    for (const body of [text, html]) {
+      assert.ok(body.includes("Orlando, FL"));
+      assert.ok(body.includes("Mar 13, 2027 – Mar 15, 2027"));
+      assert.doesNotMatch(body, /MIAMI|Miami|Private|phishing|@example|13055550123|<img/);
+    }
+    if (target === "guest") {
+      assert.match(text, /Availability is unconfirmed/);
+      assert.match(text, /No car has been reserved/);
+      assert.doesNotMatch(html, /href=/);
+    } else {
+      assert.match(text, /Check local coverage/);
+      assert.ok(text.includes("https://driveexotiq.com/admin/miami?request=" + id));
+    }
+  }
+  for (const requestedCity of ["<img>", "example.com", "Orlando\r\nBcc: private@example.com", undefined])
+    assert.throws(() => message({ ...row, payload: { ...payload, requestedCity } }, "guest"));
+  assert.throws(() => message({ ...row, listing_slug: "ferrari" }, "staff"));
+});
+
 test("car and channel labels retain brand styling for email replies", () => {
   for (const [slug, title] of [
     ["mercedes-benz-amg-g63", "Mercedes-Benz AMG G63"],

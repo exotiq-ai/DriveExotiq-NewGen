@@ -5,7 +5,7 @@ import { useState } from "react";
 import type { MiamiCar } from "@/lib/miami/catalog";
 
 type Props = {
-  car: MiamiCar;
+  car: Pick<MiamiCar, "image">;
   photo?: string;
   alt?: string;
   priority?: boolean;

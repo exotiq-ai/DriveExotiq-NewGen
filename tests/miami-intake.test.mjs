@@ -211,6 +211,87 @@ function requestStore({ pending = false, rateLimited = false } = {}) {
   return { database, rows, calls };
 }
 
+test("city inquiries are independent leads even when the requested model is in Miami", async () => {
+  const { database, rows } = requestStore();
+  let fleetReads = 0,
+    notices = 0;
+  const post = (data) =>
+    handle(
+      request(data),
+      "inquiry",
+      database,
+      async () => {
+        notices++;
+        return false;
+      },
+      async () => {
+        fleetReads++;
+        return cars;
+      },
+    );
+  const lead = {
+    ...trip,
+    source: "city-request",
+    requestedCity: "  Orlando, FL  ",
+    pickup: "Local pickup",
+    carId: undefined,
+    preference: "Ferrari Purosangue",
+    listing_slug: trip.carId,
+    supplier_key: "miami",
+    marketingConsent: true,
+  };
+  for (const changes of [
+    { requestedCity: undefined },
+    { requestedCity: " " },
+    { requestedCity: "M" },
+    { requestedCity: "A".repeat(81) },
+    { requestedCity: "12345" },
+    { requestedCity: "Orlando\nMiami" },
+    { requestedCity: "guest@example.com" },
+    { requestedCity: "Visit phishing.example" },
+    { requestedCity: "x.co" },
+    { requestedCity: "Miami <img>" },
+    { carId: trip.carId },
+    { source: "vehicle" },
+    { source: undefined },
+    { pickup: "Miami Beach" },
+    { preference: " " },
+    { end: start },
+    { consent: false },
+  ])
+    assert.equal((await post({ ...lead, ...changes })).status, 400, JSON.stringify(changes));
+  assert.equal(rows.size, 0);
+  assert.equal((await post(lead)).status, 201);
+  const saved = rows.get(lead.requestId);
+  assert.equal(saved.assigned_owner, "Drive Exotiq");
+  assert.equal(saved.payload.source, "city-request");
+  assert.equal(saved.payload.requestedCity, "Orlando, FL");
+  assert.equal(saved.payload.preference, lead.preference);
+  assert.equal(saved.payload.marketingConsent, undefined);
+  assert.equal(saved.payload.vehicle, undefined);
+  assert.equal(saved.listing_slug, undefined);
+  assert.equal(saved.supplier_key, undefined);
+  assert.equal((await post({ ...lead, requestedCity: "Orlando, FL" })).status, 201);
+  assert.equal((await post({ ...lead, requestedCity: "Naples, FL" })).status, 409);
+  assert.equal(notices, 1);
+  assert.equal(rows.size, 1);
+  assert.equal(fleetReads, 0);
+});
+
+test("requested cities accept international names and common punctuation", async () => {
+  const { validRequestedCity } = await import("@/lib/miami/city-request");
+  for (const city of [
+    "São Paulo, BR",
+    "St. John’s, NL",
+    "Aix-en-Provence",
+    "L'Hôpital",
+    "Washington, D.C.",
+    "東京",
+    "مكة",
+  ])
+    assert.ok(validRequestedCity(city), city);
+});
+
 test("assisted saves once per request, retries safely and keeps only consented tags", async () => {
   const { database, rows } = requestStore();
   let notices = 0;

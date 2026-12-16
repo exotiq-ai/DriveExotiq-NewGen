@@ -122,6 +122,11 @@ export function Collection() {
         <h1 className="dx-title">
           Miami <em className={styles.collectionAccent}>collection</em>
         </h1>
+        {!search.sample && (
+          <Link href={href("/florida")} prefetch={false} className="dx-textlink">
+            View all Florida <Arrow />
+          </Link>
+        )}
       </div>
       <div className={browse.toolbar}>
         <form

@@ -17,7 +17,7 @@ export type MiamiCar = {
   image: string;
 };
 
-export function listingDetails(car: MiamiCar) {
+export function listingDetails(car: Pick<MiamiCar, "color" | "year">) {
   return [car.color, car.year].filter(Boolean).join(" · ");
 }
 

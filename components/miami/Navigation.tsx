@@ -28,13 +28,17 @@ export function MiamiHeader() {
   useEffect(() => {
     ref.current?.close();
   }, [path, params]);
+  const statewide = path === "/florida" || path === "/request-city";
+  const garageName = statewide ? "Miami Garage" : "My Garage";
   const items = [
-    ["Explore cars", href("/miami")],
+    [statewide ? "Miami cars" : "Explore cars", href("/miami")],
     ["How it works", href("/#how-it-works")],
     ["The journal", href("/#journal")],
     ["Drives", "/drives"],
   ];
-  const help = href("/miami/concierge", { source: path === "/" ? "home" : "concierge" });
+  const help = statewide
+    ? href("/request-city")
+    : href("/miami/concierge", { source: path === "/" ? "home" : "concierge" });
   const garage = href("/miami/garage");
   return (
     <header className="dx-top" id="top">
@@ -51,11 +55,11 @@ export function MiamiHeader() {
           <Link
             className="dx-saved"
             href={garage}
-            aria-label={"My Garage, " + saved.length + " saved"}
+            aria-label={garageName + ", " + saved.length + " saved"}
             data-saved={saved.length > 0}
           >
             <Icon name="heart" />
-            <span>My Garage</span>
+            <span>{garageName}</span>
             {saved.length || null}
           </Link>
           <Link href={help} className="dx-pill">
@@ -87,14 +91,14 @@ export function MiamiHeader() {
               <Icon name="close" />
             </button>
           </div>
-          {[...items, ["My Garage", garage], ["Concierge", help]].map(([name, url]) => (
+          {[...items, [garageName, garage], ["Concierge", help]].map(([name, url]) => (
             <Link key={name} href={url}>
               {name}
               <Icon name="arrow" />
             </Link>
           ))}
           {mode === "preview" && (
-            <p>Miami preview · {!sample ? "Booking opens the live Exotiq site" : "Checkout off"}</p>
+            <p>Private preview · {!sample ? "Booking opens the live Exotiq site" : "Checkout off"}</p>
           )}
         </div>
       </dialog>
@@ -104,7 +108,9 @@ export function MiamiHeader() {
 
 export function MiamiFooter() {
   const { mode, href, sample } = useMiami();
-  const home = usePathname() === "/";
+  const path = usePathname();
+  const home = path === "/";
+  const statewide = path === "/florida" || path === "/request-city";
   return (
     <footer className={"dx-footer" + (home ? " dx-footer-blue" : "")}>
       <div className="dx-wrap">
@@ -121,8 +127,8 @@ export function MiamiFooter() {
         <div className="dx-flex">
           <Brand />
           <nav aria-label="More from Drive Exotiq">
-            <Link href={href("/miami/garage")}>My Garage</Link>
-            <Link href={href("/miami/concierge")}>Concierge</Link>
+            <Link href={href("/miami/garage")}>{statewide ? "Miami Garage" : "My Garage"}</Link>
+            <Link href={href(statewide ? "/request-city" : "/miami/concierge")}>Concierge</Link>
             <Link href={href("/#waitlist")}>Miami updates</Link>
             <Link href="/blog">All stories</Link>
             <Link href="/sponsor">Partnerships</Link>
@@ -132,7 +138,7 @@ export function MiamiFooter() {
         <div className="dx-flex dx-legal">
           <span>
             {mode === "preview"
-              ? "Miami preview · Concierge and email forms are simulated." +
+              ? "Team preview · Concierge and email forms are simulated." +
                 (!sample ? " Booking opens the live Exotiq site." : " Checkout is off.")
               : "© Drive Exotiq · An Exotiq Inc. brand"}
           </span>

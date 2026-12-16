@@ -1,8 +1,9 @@
 import { track } from "@/lib/analytics";
 
-export function trackHeroSearch(city: "miami" | "tampa", dated: boolean) {
+export function trackHeroSearch(city: "miami" | "tampa" | "florida" | "other", dated: boolean) {
   if (city === "miami") return trackMiami("search_submitted", { dated });
-  track("Tampa Marketplace", { action: "search_submitted", dated: dated ? "yes" : "no" });
+  const event = { tampa: "Tampa Marketplace", florida: "Florida Marketplace", other: "City Request" }[city];
+  track(event, { action: "search_submitted", dated: dated ? "yes" : "no" });
 }
 
 type Action =

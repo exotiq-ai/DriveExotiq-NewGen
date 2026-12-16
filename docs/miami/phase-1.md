@@ -4,7 +4,11 @@ Drive Exotiq Miami (`miami`) controls the catalog and the booking record, includ
 
 ## Pickup location
 
-Miami is the default. In the homepage search, selecting **Tampa, FL** and **Find cars** opens [Exotiq’s Tampa storefront](https://book.exotiq.rent/exotics-by-the-bay). That storefront supplies the fleet, calendar, rates and booking flow. Only a valid pair of `start` and `end` dates travels with the guest. Without dates, the guest can browse the full Tampa fleet. The Miami collection, Garage, concierge and email routing stay scoped to Miami.
+Miami is the default. In the homepage search, selecting **Tampa, FL** and **Find cars** opens [Exotiq’s Tampa storefront](https://book.exotiq.rent/exotics-by-the-bay). That storefront supplies the fleet, calendar, rates and booking flow. Only a valid pair of `start` and `end` dates travels with the guest. Without dates, the guest can browse the full Tampa fleet. The Miami collection and Garage stay scoped to Miami.
+
+**Florida · All cars** opens `/florida` with dates. The list combines published Miami and Tampa cars, with each pickup city taken from its own feed. Each card and booking review names the pickup city. Delivery elsewhere requires separate confirmation. When a feed fails, show the remaining city and identify the missing one. Only Exotiq confirms availability and the final price.
+
+**Other city** opens `/request-city` with dates. Check the requested city, rental dates, vehicle preference, pickup or delivery request and reply method in the Drive Exotiq inbox. For demand reports use `payload.source = 'city-request'` and `payload.requestedCity`. The internal Miami queue identifies the team handling intake. It does not indicate where the guest needs a car. A city request has no supplier or listing, makes no booking, and does not enroll the guest in marketing. Check availability with partners without passing along guest contact details.
 
 In the team preview the Tampa storefront opens in a new tab. This is a live destination. Stop at the first booking screen. Switching back to Miami on Drive retains the dates. The offline sample preview stays disconnected.
 

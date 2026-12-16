@@ -1,5 +1,6 @@
 import "server-only";
 import { supplier, listingSlug, type MiamiCar } from "@/lib/miami/catalog";
+import { tampaSupplier, type TampaCar } from "@/lib/miami/florida";
 import { featured } from "@/lib/miami/merchandising";
 
 export const photoBase = "https://qdvevfplstxatlqchezx.supabase.co/storage/v1/object/public/vehicle-photos/";
@@ -13,7 +14,7 @@ export function publicPhoto(value: unknown): value is string {
   }
 }
 
-// Editorial groupings for the Miami fleet. The provider currently leaves body_type empty.
+// Shared categories for published fleets with missing body_type.
 function category(brand: string, model: string, body: string) {
   switch (body) {
     case "convertible":
@@ -53,9 +54,13 @@ function category(brand: string, model: string, body: string) {
 type Row = Record<string, unknown>;
 const clean = (s: unknown) => (typeof s === "string" ? s.trim() : "");
 
-export function toFleet(rows: Row[]): MiamiCar[] {
-  const byId = new Map<string, MiamiCar>();
+function listings<S extends typeof supplier | typeof tampaSupplier>(rows: Row[], team: S) {
+  const byId = new Map<string, Omit<MiamiCar, "supplier"> & { supplier: S }>();
   for (const row of rows) {
+    // The fleet RPC is already scoped by team. If a row also declares its
+    // operator, never relabel a conflicting record as local to this city.
+    if (["team_slug", "operator_slug", "supplier_key"].some((key) => key in row && row[key] !== team.key))
+      continue;
     const slug = clean(row.vehicle_slug);
     const brand = clean(row.make);
     const model = clean(row.model);
@@ -68,13 +73,13 @@ export function toFleet(rows: Row[]): MiamiCar[] {
       ["garage", "concierge", "journal"].includes(slug)
     )
       continue;
-    if (byId.has(slug)) throw new Error("Duplicate Miami listing");
+    if (byId.has(slug)) throw new Error("Duplicate listing for " + team.key);
     const daily = Number(row.daily_rate);
     const min = Number(row.min_rental_days);
     byId.set(slug, {
       id: slug,
       slug,
-      supplier,
+      supplier: team,
       brand,
       model,
       name: brand + " " + model,
@@ -91,6 +96,15 @@ export function toFleet(rows: Row[]): MiamiCar[] {
       type: category(brand, model, clean(row.body_type)),
     });
   }
+  return byId;
+}
+
+export function toTampaFleet(rows: Row[]): TampaCar[] {
+  return [...listings(rows, tampaSupplier).values()];
+}
+
+export function toFleet(rows: Row[]): MiamiCar[] {
+  const byId = listings(rows, supplier);
   const first = featured.flatMap((id) => byId.get(id) ?? []);
   const rest = [...byId.values()].filter((c) => !featured.includes(c.id));
   return first.concat(rest);

@@ -2,6 +2,7 @@ import { z } from "zod";
 import { cleanCampaignTags } from "@/lib/analytics-attribution";
 import { validTrip } from "@/lib/miami/dates";
 import { listingSlug, shortlistLimit } from "@/lib/miami/catalog";
+import { cityPickupOptions, validRequestedCity } from "@/lib/miami/city-request";
 
 const day = z.string().date();
 const trip = { start: day, end: day };
@@ -19,12 +20,11 @@ const text = (max: number) =>
     .min(1)
     .max(max)
     .regex(/^[^\r\n]*$/);
+const sources = ["home", "collection", "vehicle", "garage", "journal", "concierge", "no-match"] as const;
 const contact = {
   requestId: z.string().uuid(),
   email: z.string().trim().email().max(254).toLowerCase(),
-  source: z
-    .enum(["home", "collection", "vehicle", "garage", "journal", "concierge", "no-match"])
-    .optional(),
+  source: z.enum(sources).optional(),
   // Retain only consented, known campaign categories. Never persist analytics IDs.
   analytics: z
     .object({ consent: z.boolean(), campaign: z.unknown() })
@@ -41,6 +41,12 @@ export const inquiry = z
   .object({
     ...contact,
     ...trip,
+    source: z.enum([...sources, "city-request"]).optional(),
+    requestedCity: z
+      .string()
+      .refine(validRequestedCity)
+      .transform((city) => city.trim())
+      .optional(),
     name: text(100),
     pickup: text(100),
     carId: listingId.optional(),
@@ -53,6 +59,13 @@ export const inquiry = z
   })
   .refine(validDates)
   .refine((value) => value.carId || value.preference)
+  // City requests are sourcing leads. They never inherit a Miami listing,
+  // even when the requested model matches an existing car exactly.
+  .refine(({ source, requestedCity, pickup, carId }) =>
+    source === "city-request"
+      ? !!requestedCity && !carId && cityPickupOptions.some((option) => option === pickup)
+      : requestedCity === undefined,
+  )
   .refine(({ channel, phone }) =>
     !phone
       ? channel === "email"

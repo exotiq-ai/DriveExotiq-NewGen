@@ -1,7 +1,7 @@
 /** Analytics accepts categories, never arbitrary form content or URL queries. */
 export const analyticsEvents = new Set([
   "CTA", "Signup", "Form Start", "Validation Error", "Submission Failure",
-  "Garage Selection", "Page Depth", "Film Depth", "Miami Marketplace", "Tampa Marketplace",
+  "Garage Selection", "Page Depth", "Film Depth", "Miami Marketplace", "Tampa Marketplace", "Florida Marketplace", "City Request",
   "Video Play", "Video Progress", "Video Complete", "Video Replay", "Video Failure",
 ]);
 
@@ -30,6 +30,7 @@ export function setMiamiListingIds(ids: ReadonlySet<string>) {
 export function analyticsPath(raw: string) {
   const path = raw.split(/[?#]/, 1)[0];
   if (path === "/") return path;
+  if (path === "/florida" || path === "/request-city") return path;
   const root = path.split("/")[1];
   if (root === "miami") {
     if (["/miami", "/miami/garage", "/miami/concierge"].includes(path)) return path;

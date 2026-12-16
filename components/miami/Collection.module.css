@@ -27,6 +27,10 @@
   font-size: clamp(33px, 4.65vw, 80px);
 }
 
+.heading > a {
+  font-size: clamp(13px, 1.12vw, 17px);
+}
+
 .collectionAccent {
   color: var(--dx-gold);
 }

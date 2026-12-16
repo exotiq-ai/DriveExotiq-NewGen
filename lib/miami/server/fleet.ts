@@ -1,15 +1,17 @@
 import "server-only";
 import { supplier, type MiamiCar } from "@/lib/miami/catalog";
 import { getMiamiMode, hasMiamiReads } from "@/lib/miami/config";
+import { tampaSupplier, type TampaCar } from "@/lib/miami/florida";
 import { tripDays } from "@/lib/miami/quotes";
-import { publicPhoto, toFleet } from "@/lib/miami/server/catalog";
+import { publicPhoto, toFleet, toTampaFleet } from "@/lib/miami/server/catalog";
 
 type Read = "public_team_fleet" | "public_vehicle_by_slug" | "public_fleet_busy" | "public_vehicle_quote";
 type Row = Record<string, unknown>;
 
 // The renter's public project is separate from Drive's private intake database.
-// Only published Miami reads are permitted, never a service role or browser-supplied host/team.
-async function read(name: Read, params: Row = {}): Promise<Row[]> {
+// Only the fleet read can target Tampa. All other reads remain Miami-only.
+async function read(name: Read, params: Row = {}, city: "miami" | "tampa" = "miami"): Promise<Row[]> {
+  const team = name === "public_team_fleet" && city === "tampa" ? tampaSupplier : supplier;
   const key = process.env.MIAMI_PUBLISHABLE_KEY?.trim();
   if (!key) throw new Error("Miami public reads are not configured");
   const catalog = name === "public_team_fleet" || name === "public_vehicle_by_slug";
@@ -18,7 +20,7 @@ async function read(name: Read, params: Row = {}): Promise<Row[]> {
     redirect: "error",
     signal: AbortSignal.timeout(5500),
     headers: { apikey: key, Authorization: "Bearer " + key, "Content-Type": "application/json" },
-    body: JSON.stringify({ ...params, _team_slug: supplier.key }),
+    body: JSON.stringify({ ...params, _team_slug: team.key }),
     ...(catalog ? { next: { revalidate: 180 } } : { cache: "no-store" as const }),
   });
   if (!response.ok) throw new Error("Miami read failed: " + name);
@@ -39,6 +41,16 @@ export async function getMiamiFleet(): Promise<MiamiCar[]> {
     return toFleet(await read("public_team_fleet"));
   } catch {
     // A failed live feed must not substitute sample vehicles or enable booking.
+    return [];
+  }
+}
+
+export async function getTampaFleet(): Promise<TampaCar[]> {
+  if (getMiamiMode() === "off" || !hasMiamiReads()) return [];
+  try {
+    return toTampaFleet(await read("public_team_fleet", {}, "tampa"));
+  } catch {
+    // Never substitute Miami or sample vehicles for an unavailable Tampa feed.
     return [];
   }
 }

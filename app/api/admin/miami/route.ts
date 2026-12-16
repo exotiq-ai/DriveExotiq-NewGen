@@ -56,7 +56,7 @@ async function handle(request: Request) {
       const list = db
         .from("de_miami_queue")
         .select(
-          "id,created_at,revision,status,assigned_owner,first_response_at,listing_slug,unanswered,pickup_date,return_date,guest_notice,staff_notice",
+          "id,created_at,revision,status,assigned_owner,first_response_at,listing_slug,source,unanswered,pickup_date,return_date,guest_notice,staff_notice",
           { count: "exact" },
         )
         .eq("kind", "inquiry");
@@ -94,6 +94,7 @@ async function handle(request: Request) {
           payload: {
             name,
             pickup,
+            ...(row.data.source === "city-request" && { requestedCity: detail.data.payload.requestedCity }),
             flexible,
             preference,
             notes,

@@ -19,9 +19,9 @@ function normalize(text: string) {
     .replace(/[^a-z0-9]/g, "");
 }
 
-export function matchingCars(fleet: MiamiCar[], { make, body, query }: Filters) {
+export function carFilter({ make, body, query }: Filters) {
   const terms = query.trim().split(/\s+/).map(normalize).filter(Boolean);
-  return fleet.filter((car) => {
+  return (car: Omit<MiamiCar, "supplier">) => {
     if ((make && car.brand !== make) || (body && car.type !== body)) return false;
     if (!query.trim()) return true;
     const name = normalize(car.name);
@@ -30,10 +30,14 @@ export function matchingCars(fleet: MiamiCar[], { make, body, query }: Filters) 
       terms.length > 0 &&
       terms.every((term) => name.includes(term) || color.includes(term) || String(car.year || "") === term)
     );
-  });
+  };
 }
 
-export function dailyOrder(a: MiamiCar, b: MiamiCar, sort: string) {
+export function matchingCars(fleet: MiamiCar[], filters: Filters) {
+  return fleet.filter(carFilter(filters));
+}
+
+export function dailyOrder(a: Pick<MiamiCar, "daily">, b: Pick<MiamiCar, "daily">, sort: string) {
   // Quote-only cars follow listings with a rate in both directions.
   if (a.daily <= 0 || b.daily <= 0) return Number(b.daily > 0) - Number(a.daily > 0);
   return sort === "lowest" ? a.daily - b.daily : b.daily - a.daily;

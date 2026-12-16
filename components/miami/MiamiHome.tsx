@@ -15,16 +15,21 @@ import { VehicleCard } from "./VehicleCard";
 import { useMiami } from "./MiamiProvider";
 
 function RentalSearch() {
-  const { href, start, end, today, mode, sample } = useMiami();
+  const { href, start, end, today, mode, sample, ready } = useMiami();
   const params = useSearchParams();
-  const tampa = !sample && params.get("city") === "tampa";
+  const selected = params.get("city");
+  const city =
+    selected === "other" || (!sample && (selected === "tampa" || selected === "florida"))
+      ? selected
+      : "miami";
+  const tampa = city === "tampa";
   const preview = mode === "preview";
   const action = (
     <>
       <span>
         <Icon name="arrow" />
       </span>
-      Find cars
+      {city === "other" ? "Request a city" : "Find cars"}
     </>
   );
 
@@ -32,25 +37,27 @@ function RentalSearch() {
     <div className="dx-search" role="search" aria-label="Find rental cars">
       <div className="dx-city">
         <Icon name="pin" />
-        {sample ? (
-          "Miami, FL"
-        ) : (
-          <>
-            <select
-              aria-label="Pickup location"
-              value={tampa ? "tampa" : "miami"}
-              onChange={(event) => {
-                const city = event.currentTarget.value === "tampa" ? "tampa" : "";
-                window.history.replaceState(null, "", href(window.location.href, { city }));
-              }}
-            >
-              <option value="miami">Miami, FL</option>
-              <option value="tampa">Tampa, FL</option>
-            </select>
-            {tampa && <small id="dx-tampa-site">{preview ? "Live on Exotiq" : "On Exotiq"}</small>}
-            <Icon name="next" />
-          </>
-        )}
+        <select
+          aria-label="Pickup location"
+          disabled={!ready}
+          value={city}
+          onChange={(event) => {
+            const value = event.currentTarget.value;
+            window.history.replaceState(
+              null,
+              "",
+              href(window.location.href, { city: value === "miami" ? "" : value }),
+            );
+          }}
+        >
+          <option value="miami">Miami, FL</option>
+          {!sample && <option value="tampa">Tampa, FL</option>}
+          {!sample && <option value="florida">Florida · All cars</option>}
+          <option value="other">Other city</option>
+        </select>
+        {tampa && <small id="dx-tampa-site">{preview ? "Live on Exotiq" : "On Exotiq"}</small>}
+        {city === "other" && <small>Concierge</small>}
+        <Icon name="next" />
       </div>
       <DatePicker hero />
       {tampa ? (
@@ -68,8 +75,8 @@ function RentalSearch() {
       ) : (
         <Link
           className="dx-find"
-          href={href("/miami")}
-          onClick={() => trackHeroSearch("miami", Boolean(start))}
+          href={href(city === "other" ? "/request-city" : city === "florida" ? "/florida" : "/miami")}
+          onClick={() => trackHeroSearch(city, Boolean(start))}
         >
           {action}
         </Link>

@@ -68,7 +68,7 @@ export function DeskWalkthrough({
   }, [message]);
 
   return (
-    <section className={s.walk + " dx-wrap ph-no-capture"} aria-label="Miami concierge walkthrough">
+    <section className={s.walk + " dx-wrap ph-no-capture"} aria-label="Drive Exotiq concierge walkthrough">
       <div className={s.top}>
         <div>
           {onReturn ? (
@@ -101,7 +101,8 @@ export function DeskWalkthrough({
               </div>
             )}
             <div className={s.caption}>
-              Miami · {formatDay(item.pickup_date)} – {formatDay(item.return_date, { dateStyle: "medium" })}
+              {payload.requestedCity || "Miami"} · {formatDay(item.pickup_date)} –{" "}
+              {formatDay(item.return_date, { dateStyle: "medium" })}
             </div>
             <h2>{payload.preference || car?.name || "Custom car request"}</h2>
             {car && listingDetails(car) && <p>{listingDetails(car)}</p>}

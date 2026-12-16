@@ -53,7 +53,11 @@ try {
 
   await page.goto(origin + "/miami");
   await page.locator('[data-miami-mode="preview"]').waitFor();
-  const notice = page.getByText(/Team preview · Booking opens the live Exotiq site|Sample collection · Booking is disabled/);
+  const notice = page
+    .locator(".dx-alert")
+    .filter({
+      hasText: /Team preview · Booking opens the live Exotiq site|Sample collection · Booking is disabled/,
+    });
   await notice.waitFor();
   const sample = (await notice.innerText()).includes("Sample collection");
   const more = button("Show more cars");
@@ -103,7 +107,10 @@ try {
     await page.getByText("Request · " + writes.at(-1)).waitFor();
     await button("Preview " + label).click();
     await page.getByText(/Hi Avery, this is the Drive Exotiq team/).waitFor();
-    assert.equal(await page.getByRole("textbox", { name: "Owner", exact: true }).inputValue(), "Drive Exotiq");
+    assert.equal(
+      await page.getByRole("textbox", { name: "Owner", exact: true }).inputValue(),
+      "Drive Exotiq",
+    );
     assert.equal(await page.locator('a[href^="mailto:"],a[href^="sms:"],a[href^="tel:"]').count(), 0);
     await page.getByRole("combobox", { name: "Status", exact: true }).selectOption("checking");
     await button("Save changes").click();

@@ -12,7 +12,7 @@ import {
   type MutableRefObject,
   type ReactNode,
 } from "react";
-import { useSearchParams } from "next/navigation";
+import { usePathname, useSearchParams } from "next/navigation";
 import type { BrowseState } from "@/lib/miami/browse";
 import type { MiamiCar } from "@/lib/miami/catalog";
 import type { MiamiMode } from "@/lib/miami/config";
@@ -103,6 +103,7 @@ export function MiamiProvider({
   live,
 }: Props & { children: ReactNode }) {
   const params = useSearchParams();
+  const path = usePathname();
   // Carry a custom search to the concierge once, without putting it in a URL or storage.
   const requestDraft = useRef("");
   const lastBrowse = useRef<BrowseState | null>(null);
@@ -116,7 +117,7 @@ export function MiamiProvider({
   const { availability, busy } = useCalendar(
     start,
     end,
-    live && scenario !== "unavailable" && scenario !== "timeout",
+    live && path !== "/request-city" && scenario !== "unavailable" && scenario !== "timeout",
   );
   const carIds = useMemo(() => new Set(cars.map((c) => c.id)), [cars]);
   useLayoutEffect(() => setMiamiListingIds(carIds), [carIds]);

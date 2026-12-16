@@ -1,11 +1,12 @@
 "use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useRef, useState, type FormEvent } from "react";
 import Link from "next/link";
 import dynamic from "next/dynamic";
 import { useSearchParams } from "next/navigation";
 import type { Walkthrough } from "@/lib/miami/server/walkthrough";
 import { listingDetails, type MiamiCar } from "@/lib/miami/catalog";
+import { cityPickupOptions, validRequestedCity } from "@/lib/miami/city-request";
 import { addDays, formatDay } from "@/lib/miami/dates";
 import { isRemoved, startingRate, tripDays } from "@/lib/miami/quotes";
 import { trackMiami } from "@/lib/miami/analytics";
@@ -25,19 +26,28 @@ const deliveryRequests = ["Hotel delivery request", "Airport delivery request"];
 const pickupAreas = ["Miami Beach", "Design District", "Brickell", "Flexible in Miami", ...deliveryRequests];
 const channels = { email: "Email", sms: "Text", phone: "Phone call" };
 
-export function Concierge({ local = false, teamReview = false }: { local?: boolean; teamReview?: boolean }) {
+export function Concierge({
+  local = false,
+  teamReview = false,
+  cityRequest = false,
+}: {
+  local?: boolean;
+  teamReview?: boolean;
+  cityRequest?: boolean;
+}) {
   const query = useSearchParams();
   // A navigation to a different car starts a new brief. Choosing dates leaves
   // the draft intact, including the renter’s reply preferences.
-  const car = query.get("car") || "";
-  const q = query.get("q") || "";
-  const via = query.get("source") || "";
+  const car = cityRequest ? "" : query.get("car") || "";
+  const q = cityRequest ? "" : query.get("q") || "";
+  const via = cityRequest ? "city-request" : query.get("source") || "";
   const { assisted } = useMiami();
-  const showRari = !assisted && query.get("rari") === "1";
+  const showRari = !cityRequest && !assisted && query.get("rari") === "1";
   const similar = via === "vehicle" && query.get("similar") === "1";
   return (
     <Request
-      key={JSON.stringify([car, q, showRari, similar, via])}
+      key={JSON.stringify([cityRequest, car, q, showRari, similar, via])}
+      cityRequest={cityRequest}
       carId={car}
       query={q}
       via={via}
@@ -50,6 +60,7 @@ export function Concierge({ local = false, teamReview = false }: { local?: boole
 }
 
 function Request({
+  cityRequest,
   carId,
   query,
   via,
@@ -58,6 +69,7 @@ function Request({
   local,
   teamReview,
 }: {
+  cityRequest: boolean;
   carId: string;
   query: string;
   via: string;
@@ -69,10 +81,15 @@ function Request({
   const miami = useMiami();
   const { cars, start, end, mode, href, assisted, requestDraft } = miami;
   const preview = mode === "preview";
-  const chosen = cars.find((car) => car.id === carId);
+  const chosen = cityRequest ? undefined : cars.find((car) => car.id === carId);
+  const pickupOptions = cityRequest ? cityPickupOptions : pickupAreas;
+  const [city, setCity] = useState("");
+  const [checkCity, setCheckCity] = useState(false);
+  const cityField = useRef<HTMLInputElement>(null);
+  const invalidCity = cityRequest && checkCity && !validRequestedCity(city.trim());
   const [view, setView] = useState<View>(preview && showRari ? "rari" : "request");
   const [preference, setPreference] = useState(chosen?.name || query.slice(0, 120));
-  const [pickup, setPickup] = useState(pickupAreas[0]);
+  const [pickup, setPickup] = useState<string>(pickupOptions[0]);
   const [notes, setNotes] = useState("");
   const [flexible, setFlexible] = useState(similar);
   useEffect(() => {
@@ -93,7 +110,8 @@ function Request({
   }>();
   const { send, pending, error, setError } = useSubmission("inquiries");
   const screen = useScreen(view);
-  const match = requestedCar(cars, preference, carId);
+  // A model typed for another city must never select a Miami listing.
+  const match = cityRequest ? undefined : requestedCar(cars, preference, carId);
   const requested = match && !isRemoved(match, miami) ? match : undefined;
   // Range separators vary across browser and server ICU versions.
   const dates =
@@ -109,6 +127,11 @@ function Request({
   async function submit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     if (!start || !end) return setError("Choose your pickup and return dates first.");
+    if (cityRequest && !validRequestedCity(city.trim())) {
+      setCheckCity(true);
+      cityField.current?.focus();
+      return;
+    }
     if (!preference.trim() || !name.trim()) return setError("Enter your preferred car and your name.");
     if (
       channel !== "email" &&
@@ -127,18 +150,19 @@ function Request({
       start,
       end,
       phone: channel === "email" ? undefined : phone.trim(),
-      carId: requested?.id,
+      ...(cityRequest ? { requestedCity: city.trim() } : { carId: requested?.id }),
       preference: preference.trim(),
       pickup,
       flexible,
       notes: notes.trim() || undefined,
-      source,
+      source: cityRequest ? "city-request" : source,
       website: new FormData(e.currentTarget).get("website"),
     });
     if (!result) return;
     setReply({ ...result, dates });
     setView("receipt");
-    if (!result.preview) trackMiami("inquiry_submitted", requested ? { car_id: requested.id } : {});
+    if (!result.preview && !cityRequest)
+      trackMiami("inquiry_submitted", requested ? { car_id: requested.id } : {});
   }
 
   function handoff(similar: boolean) {
@@ -150,7 +174,7 @@ function Request({
   }
 
   const offers: MiamiCar[] = [];
-  if (preview && !assisted && reply?.preview) {
+  if (!cityRequest && preview && !assisted && reply?.preview) {
     const days = tripDays(miami);
     const category =
       requested?.type ||
@@ -189,7 +213,7 @@ function Request({
   }
 
   return (
-    <div ref={screen} className={"dx-wrap " + s.page}>
+    <div ref={screen} className={"dx-wrap " + s.page + (cityRequest ? " ph-no-capture" : "")}>
       {view === "rari" && preview ? (
         <>
           {back}
@@ -277,7 +301,7 @@ function Request({
             <div>
               <div className="dx-kicker">Concierge · {reply.preview ? "Preview only" : "Drive Exotiq"}</div>
               <h1 tabIndex={-1} className="dx-title">
-                Inquiry <em>{reply.preview ? "preview." : "received."}</em>
+                {cityRequest ? "City request" : "Inquiry"} <em>{reply.preview ? "preview." : "received."}</em>
               </h1>
             </div>
             <p>
@@ -285,7 +309,9 @@ function Request({
                 ? "Your details passed the preview check. No inquiry was sent to the team."
                 : reply.pending
                   ? "Your inquiry is saved. Your email receipt may be delayed. There’s no need to submit again."
-                  : "Check your inbox for a copy of your inquiry. We’ll check availability and the full trip total with our partners, then follow up by your preferred method."}
+                  : cityRequest
+                    ? "We’ll check our network for your city and dates, then let you know what we find. Check your inbox for a copy of your request."
+                    : "Check your inbox for a copy of your inquiry. We’ll check availability and the full trip total with our partners, then follow up by your preferred method."}
             </p>
             <small>This inquiry is for assistance only. No car has been reserved and no payment has been taken.</small>
             {!reply.preview && (
@@ -305,14 +331,16 @@ function Request({
                 Preview the team’s reply <Arrow />
               </button>
             )}
-            <Link className="dx-textlink" href={href("/miami")}>
-              Explore Miami <Arrow />
+            <Link className="dx-textlink" href={href(cityRequest && !miami.sample ? "/florida" : "/miami")}>
+              {cityRequest && !miami.sample ? "Explore Florida" : "Explore Miami"} <Arrow />
             </Link>
           </div>
           <div className={s.box + " " + s.stack}>
             <h2>{preference.trim()}</h2>
             {requested && listingDetails(requested) && <small>{listingDetails(requested)}</small>}
-            <div>Miami, FL · {reply.dates}</div>
+            <div>
+              {cityRequest ? city.trim() : "Miami, FL"} · {reply.dates}
+            </div>
             <div className={s.line}>
               <small>Preferred pickup or delivery</small>
               {pickup}
@@ -338,21 +366,31 @@ function Request({
         </div>
       ) : (
         <>
-          <Link className={s.back} href={href("/miami")}>
-            <Arrow back /> Miami collection
+          <Link className={s.back} href={cityRequest ? href("/", { city: "other" }) : href("/miami")}>
+            <Arrow back /> {cityRequest ? "Change location" : "Miami collection"}
           </Link>
-          <div className={s.split}>
+          <div className={cityRequest ? s.split + " " + s.cityRequest : s.split}>
             <div className={s.stack}>
               <div>
                 <div className="dx-kicker">Drive Exotiq · Concierge</div>
                 <h1 tabIndex={-1} className="dx-title">
-                  What would you <em>love to drive?</em>
+                  {cityRequest ? (
+                    <>
+                      Request a <em>city</em>
+                    </>
+                  ) : (
+                    <>
+                      What would you <em>love to drive?</em>
+                    </>
+                  )}
                 </h1>
               </div>
               <p>
-                {person
-                  ? "Review your details before passing them to a person on the Drive Exotiq team."
-                  : "Tell us what you have in mind, even if you didn’t see it in the Miami collection."}
+                {cityRequest
+                  ? "Tell us where you’d like to pick up your car and what you’d love to drive. We’ll check our network of rental partners and follow up with you."
+                  : person
+                    ? "Review your details before passing them to a person on the Drive Exotiq team."
+                    : "Tell us what you have in mind, even if you didn’t see it in the Miami collection."}
               </p>
               {local && preview && (
                 <div className={s.box + " " + s.stack}>
@@ -373,12 +411,17 @@ function Request({
                         miami.setDates(from, addDays(from, 2));
                       }
                       if (!preference.trim()) setPreference("Ferrari Purosangue");
+                      if (cityRequest && !city.trim()) setCity("Orlando, FL");
                       setName("Avery Morgan");
                       setEmail("avery@example.test");
                       setChannel("email");
                       setPhone("");
                       setPickup(deliveryRequests[0]);
-                      setNotes("Miami Beach around 10 AM. Please confirm the delivery fee.");
+                      setNotes(
+                        cityRequest
+                          ? "Hotel delivery around 10 AM. Please confirm the fee."
+                          : "Miami Beach around 10 AM. Please confirm the delivery fee.",
+                      );
                       setError("");
                     }}
                   >
@@ -386,7 +429,7 @@ function Request({
                   </button>
                 </div>
               )}
-              {preview && !assisted && !person && (
+              {!cityRequest && preview && !assisted && !person && (
                 <div className={s.box + " " + s.line}>
                   <div>
                     <h2>
@@ -410,15 +453,52 @@ function Request({
                   </button>
                 </div>
               )}
-              <small>
-                Drive Exotiq can help with cars, dates and delivery. Sending an inquiry doesn’t request a
-                reservation.{!miami.sample && " To book, choose a car and continue to Exotiq."}
-              </small>
+              {cityRequest ? (
+                <small>
+                  Availability depends on local partners. This request doesn’t reserve a car or authorize a
+                  charge.
+                </small>
+              ) : (
+                <small>
+                  Drive Exotiq can help with cars, dates and delivery. Sending an inquiry doesn’t request a
+                  reservation.{!miami.sample && " To book, choose a car and continue to Exotiq."}
+                </small>
+              )}
             </div>
-            <form method="post" onSubmit={submit} aria-label="Miami concierge inquiry" className={s.box}>
+            <form
+              method="post"
+              onSubmit={submit}
+              aria-label={cityRequest ? "City request" : "Miami concierge inquiry"}
+              className={s.box}
+            >
               <fieldset disabled={pending} className={s.stack}>
+                {cityRequest && (
+                  <div className={s.field}>
+                    <label htmlFor="requested-city">City and state or country</label>
+                    <input
+                      id="requested-city"
+                      ref={cityField}
+                      required
+                      minLength={2}
+                      maxLength={80}
+                      autoComplete="off"
+                      autoCapitalize="words"
+                      placeholder="Orlando, FL"
+                      value={city}
+                      onChange={(e) => setCity(e.target.value)}
+                      onBlur={() => setCheckCity(true)}
+                      aria-invalid={invalidCity}
+                      aria-describedby={invalidCity ? "requested-city-error" : undefined}
+                    />
+                    {invalidCity && (
+                      <div role="alert" id="requested-city-error" className={s.error}>
+                        Enter a city and its state or country, like Orlando, FL.
+                      </div>
+                    )}
+                  </div>
+                )}
                 <div className={s.row}>
-                  Miami, FL <DatePicker />
+                  {cityRequest ? "Trip dates" : "Miami, FL"} <DatePicker />
                 </div>
                 <label className={s.field}>
                   Preferred car
@@ -449,9 +529,9 @@ function Request({
                   <small>We couldn’t open that listing. Enter the car you’d like us to check.</small>
                 )}
                 <label className={s.field}>
-                  Pickup area or delivery
+                  {cityRequest ? "Pickup or delivery" : "Pickup area or delivery"}
                   <select value={pickup} onChange={(e) => setPickup(e.target.value)}>
-                    {pickupAreas.map((place) => (
+                    {pickupOptions.map((place) => (
                       <option key={place}>{place}</option>
                     ))}
                   </select>
@@ -531,7 +611,13 @@ function Request({
                 )}
                 {start && end ? (
                   <button type="submit" className={"dx-primary " + s.cta}>
-                    {pending ? "Checking details…" : preview ? "Preview inquiry" : "Send inquiry"}{" "}
+                    {pending
+                      ? "Checking details…"
+                      : preview
+                        ? "Preview inquiry"
+                        : cityRequest
+                          ? "Send city request"
+                          : "Send inquiry"}{" "}
                     <Arrow />
                   </button>
                 ) : (

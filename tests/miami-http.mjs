@@ -9,6 +9,7 @@ assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(base.hostname));
 const start = addDays(miamiToday(), 10),
   end = addDays(start, 2);
 const dates = "?start=" + start + "&end=" + end;
+const htmlDates = dates.replace("&", "&amp;");
 let checks = 0;
 async function local(path, options) {
   const reply = await fetch(new URL(path, base), { redirect: "manual", ...options });
@@ -32,6 +33,13 @@ for (const method of ["GET", "PATCH", "POST"]) {
 const home = await page("/");
 assert.match(home, /data-site-experience="astra"/);
 assert.match(home, /Find cars/);
+// An early selection before hydration could leave the link pointing at Miami.
+assert.match(home, /<select[^>]*aria-label="Pickup location"[^>]*disabled/);
+assert.match(home, /value="other"/);
+const cityRequest = await page("/request-city" + dates + "&car=ferrari-purosangue-2&source=vehicle");
+assert.match(cityRequest, /aria-label="City request"/);
+assert.match(cityRequest, /City and state or country/);
+assert.doesNotMatch(cityRequest, /value="Ferrari Purosangue"|<option value="Miami Beach"/);
 assert.match(home, /Preview signup/);
 const legacy = await local("/marketplace" + dates + "&utm_source=instagram&email=hidden");
 assert.equal(legacy.status, 307);
@@ -55,6 +63,15 @@ assert.doesNotMatch(community, /Rent, first keys|The garage/);
 const collection = await page("/miami" + dates);
 const hosted = collection.includes("Team preview · Booking opens the live Exotiq site");
 const assisted = hosted || (collection.includes("Sample collection") && !home.includes("Meet Rari"));
+if (hosted) {
+  assert.ok(collection.includes('href="/florida' + htmlDates + '"'));
+  const florida = await page("/florida" + dates);
+  assert.match(florida, /Filter by pickup city/);
+  assert.ok(florida.includes('href="/request-city' + htmlDates + '"'));
+  assert.match(florida.replaceAll("<!-- -->", ""), /Miami, FL pickup/);
+  assert.match(florida.replaceAll("<!-- -->", ""), /Tampa, FL pickup/);
+  assert.doesNotMatch(florida, /href="https:\/\/book\.exotiq\.rent/);
+}
 assert.match(collection, /role="search" aria-label="Search Miami cars"/);
 assert.match(collection, /type="search" aria-label="Make, model or color"/);
 assert.equal(collection.match(/aria-label="Save [^"]+ to My Garage"/g)?.length, 12);

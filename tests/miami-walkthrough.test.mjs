@@ -99,6 +99,27 @@ test("a single local inquiry captures the matching emails and exact staff record
   assert.match(staff.html, /href="#desk"/);
 });
 
+test("a local city inquiry shows the actual requested city on both notices and in the staff record", async () => {
+  const {
+    walkthrough: { guest, staff, item },
+  } = await submit(host, {
+    ...sample,
+    source: "city-request",
+    requestedCity: "Orlando, FL",
+    carId: undefined,
+    preference: "Ferrari Purosangue",
+  });
+  assert.equal(item.listing_slug, null);
+  assert.equal(item.source, "city-request");
+  assert.equal(item.payload.requestedCity, "Orlando, FL");
+  assert.equal(item.payload.vehicle, undefined);
+  assert.equal(item.payload.preference, "Ferrari Purosangue");
+  for (const { html } of [guest, staff]) {
+    assert.match(html, /Orlando, FL/);
+    assert.doesNotMatch(html, /Miami|MIAMI|Ferrari|private entrance|Hotel delivery|avery@/);
+  }
+});
+
 test("ordinary previews, invalid selections and missing consent cannot open a staff record", async () => {
   assert.deepEqual(await submit("driveexotiq.com"), {
     success: true,

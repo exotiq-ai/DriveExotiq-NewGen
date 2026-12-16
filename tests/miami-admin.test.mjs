@@ -115,6 +115,30 @@ test("the queue remains available during a pause, listing 30 inquiries at a time
   assert.equal(calls.length, 1);
 });
 
+test("city leads are marked in the queue and expose the city only in approved staff detail", async () => {
+  const cityRow = { ...row, source: "city-request", listing_slug: null };
+  const payload = {
+    source: "city-request",
+    requestedCity: "Orlando, FL",
+    channel: "email",
+    email: "private@example.com",
+    phone: "+13055550123",
+    preference: "Lamborghini",
+    pickup: "Local pickup",
+  };
+  respond = ({ table }) =>
+    Response.json(table === "de_miami_queue" ? [cityRow] : [{ payload, revision: cityRow.revision }]);
+  const { items } = await api(200);
+  assert.equal(items[0].source, "city-request");
+  assert.match(calls[0].query.select, /\bsource\b/);
+  assert.doesNotMatch(calls[0].query.select, /payload|requestedCity|phone|email/);
+  const { item } = await api(200, { query: "?request=" + id });
+  assert.equal(item.payload.requestedCity, "Orlando, FL");
+  assert.equal(item.payload.preference, "Lamborghini");
+  assert.equal(item.payload.phone, undefined);
+  assert.equal(item.payload.vehicle, undefined);
+});
+
 test("staff views replace historical intake labels and preserve explicit reassignments", async () => {
   const initial = { ...row, revision: 0, assigned_owner: "Previous team" };
   const reassigned = { ...row, id: randomUUID(), assigned_owner: "Backup" };

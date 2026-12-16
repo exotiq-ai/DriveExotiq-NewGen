@@ -33,7 +33,7 @@ const dollars = new Intl.NumberFormat("en-US", {
 });
 const total = new Intl.NumberFormat("en-US", { style: "currency", currency: "USD" });
 
-export function startingRate(car: MiamiCar): string {
+export function startingRate(car: Pick<MiamiCar, "daily">): string {
   return Number.isFinite(car.daily) && car.daily >= 0.01 ? "From " + dollars.format(car.daily) + "/day" : "";
 }
 
