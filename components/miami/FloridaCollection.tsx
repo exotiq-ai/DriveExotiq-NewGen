@@ -49,7 +49,7 @@ function PickupReview({ listing, close }: { listing: FloridaListing; close: () =
         </div>
         <div className={f.info}>
           <h2 id="pickup-title">
-            <Icon name="pin" /> Pickup in {city}, FL
+            <Icon name="pin" /> Pickup in the {city} area
           </h2>
           <p className={f.model}>{car.name}</p>
           <p>
@@ -59,8 +59,8 @@ function PickupReview({ listing, close }: { listing: FloridaListing; close: () =
           </p>
           <strong className={f.rate}>{startingRate(car) || "Price on request"}</strong>
           <p id="pickup-note">
-            Plan to pick up in {city}. Delivery elsewhere needs separate confirmation. Review availability,
-            taxes and fees on Exotiq before requesting a reservation.
+            Confirm the exact pickup point or any delivery with the operator. Check availability and the
+            final price on Exotiq before requesting a reservation.
           </p>
           {destination ? (
             <a
@@ -121,7 +121,7 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
         </h1>
       </div>
       <p className={f.intro}>
-        Pick up in the city shown on each car. Delivery elsewhere requires confirmation.
+        Each car shows its pickup area. Delivery to another city requires confirmation.
       </p>
       <div role="group" aria-label="Filter by pickup city" className={f.cities}>
         {cities.map((city) => (
@@ -224,7 +224,7 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
                 <span className={s.cover}>
                   <FleetImage car={car} sizes="(max-width: 560px) 90vw, (max-width: 850px) 44vw, 30vw" />
                   <span className={f.badge}>
-                    <Icon name="pin" /> {city}, FL pickup
+                    <Icon name="pin" /> {city} area pickup
                   </span>
                 </span>
                 <span className={s.name}>

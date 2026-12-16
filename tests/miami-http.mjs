@@ -68,8 +68,8 @@ if (hosted) {
   const florida = await page("/florida" + dates);
   assert.match(florida, /Filter by pickup city/);
   assert.ok(florida.includes('href="/request-city' + htmlDates + '"'));
-  assert.match(florida.replaceAll("<!-- -->", ""), /Miami, FL pickup/);
-  assert.match(florida.replaceAll("<!-- -->", ""), /Tampa, FL pickup/);
+  assert.match(florida.replaceAll("<!-- -->", ""), /Miami area pickup/);
+  assert.match(florida.replaceAll("<!-- -->", ""), /Tampa area pickup/);
   assert.doesNotMatch(florida, /href="https:\/\/book\.exotiq\.rent/);
 }
 assert.match(collection, /role="search" aria-label="Search Miami cars"/);
