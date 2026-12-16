@@ -6,11 +6,13 @@ import { all, carFilter, dailyOrder } from "@/lib/miami/browse";
 import { listingDetails } from "@/lib/miami/catalog";
 import { formatDay } from "@/lib/miami/dates";
 import { floridaBooking, floridaListings, type FloridaListing, type TampaCar } from "@/lib/miami/florida";
+import { handoffLink } from "@/lib/miami/handoff";
 import { startingRate } from "@/lib/miami/quotes";
 import { DatePicker } from "./DatePicker";
 import { FleetImage } from "./FleetImage";
 import { Icon } from "./Icon";
 import { useMiami } from "./MiamiProvider";
+import { usePickup } from "@/components/miami/usePickup";
 import s from "./Collection.module.css";
 import f from "./Florida.module.css";
 import browse from "./Browse.module.css";
@@ -24,7 +26,9 @@ function PickupReview({ listing, close }: { listing: FloridaListing; close: () =
   const search = useMiami();
   const { car, city } = listing;
   const { href, mode, start, end } = search;
-  const destination = floridaBooking(listing, search);
+  const location = usePickup(city === "Miami" ? "miami" : "tampa", car);
+  const pickup = location?.pickup;
+  const destination = location && !location.missing ? floridaBooking(listing, search) : null;
   const preview = mode === "preview";
   useEffect(() => {
     dialog.current?.showModal();
@@ -48,8 +52,15 @@ function PickupReview({ listing, close }: { listing: FloridaListing; close: () =
           </button>
         </div>
         <div className={f.info}>
-          <h2 id="pickup-title">
-            <Icon name="pin" /> Pickup in the {city} area
+          <h2 id="pickup-title" aria-live="polite">
+            <Icon name="pin" />
+            {!location
+              ? "Checking pickup…"
+              : location.missing
+                ? "Listing unavailable"
+                : pickup
+                  ? `Pickup in ${pickup.city}, ${pickup.state}`
+                  : `Pickup in the ${city} area`}
           </h2>
           <p className={f.model}>{car.name}</p>
           <p>
@@ -57,20 +68,30 @@ function PickupReview({ listing, close }: { listing: FloridaListing; close: () =
               .filter(Boolean)
               .join(" · ")}
           </p>
-          <strong className={f.rate}>{startingRate(car) || "Price on request"}</strong>
+          {!location?.missing && <strong className={f.rate}>{startingRate(car) || "Price on request"}</strong>}
           <p id="pickup-note">
-            Confirm the exact pickup point or any delivery with the operator. Check availability and the
-            final price on Exotiq before requesting a reservation.
+            {location?.missing
+              ? "This car is no longer listed. Choose another car or ask us to check other options."
+              : location && !pickup
+                ? "We couldn’t verify the pickup city. Confirm it with the operator before you book."
+                : "Confirm the exact pickup point or any delivery with the operator. Check availability and the final price on Exotiq before requesting a reservation."}
           </p>
-          {destination ? (
+          {!location ? (
+            <button className="dx-primary" type="button" disabled>Checking pickup…</button>
+          ) : location.missing ? (
+            <Link className="dx-primary" href={href("/request-city")}>
+              Ask the concierge
+            </Link>
+          ) : destination ? (
             <a
               className="dx-primary"
               href={destination}
               target={preview ? "_blank" : undefined}
               rel="noopener noreferrer"
               referrerPolicy="no-referrer"
+              {...handoffLink(destination, mode, "florida-card")}
             >
-              Continue with {city} pickup <Icon name="arrow" />
+              {pickup ? `Continue with ${pickup.city} pickup` : "Continue to booking"} <Icon name="arrow" />
             </a>
           ) : city === "Miami" ? (
             <Link className="dx-primary" href={href("/miami/" + car.slug)}>

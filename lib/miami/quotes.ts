@@ -87,7 +87,7 @@ export function quoteFor(car: MiamiCar, search: Search, check?: PriceCheck): Mia
 
 // Use the hosted destination directly. Construct it from a verified listing,
 // never from the current URL, a caller-supplied destination, or a model name.
-export function bookingUrl(car: MiamiCar, search: Search, quote: MiamiQuote, analytics = false) {
+export function bookingUrl(car: MiamiCar, search: Search, quote: MiamiQuote) {
   // Published listings can start a reservation on Exotiq even when Drive
   // doesn't fetch totals. The sample fleet must never enter that flow.
   const hosted = !search.live && (search.assisted || search.mode === "assisted") && search.sample === false;
@@ -115,12 +115,6 @@ export function bookingUrl(car: MiamiCar, search: Search, quote: MiamiQuote, ana
     url.searchParams.set("start", search.start);
     url.searchParams.set("end", search.end);
   } else if (quote.state !== "daily") return null;
-  // No incoming campaign data, search text, customer info or visitor identifiers.
-  if (analytics && search.mode === "connected") {
-    url.searchParams.set("utm_source", "driveexotiq");
-    url.searchParams.set("utm_medium", "referral");
-    url.searchParams.set("utm_campaign", "miami");
-    url.searchParams.set("utm_content", "detail");
-  }
+  // Render and copy clean links. Campaign labels are added only on activation.
   return url.href;
 }

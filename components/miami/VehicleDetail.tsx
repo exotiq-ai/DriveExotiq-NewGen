@@ -3,21 +3,22 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Arrow from "@/components/ui/Arrow";
-import { analyticsPrivacyBlocked } from "@/lib/analytics-runtime";
-import { getConsentPreferences } from "@/lib/cookie-consent";
+import { handoffLink, handoffUrl } from "@/lib/miami/handoff";
+import type { Pickup } from "@/lib/miami/pickup";
 import { trackMiami } from "@/lib/miami/analytics";
 import { listingDetails, type MiamiCar } from "@/lib/miami/catalog";
 import { bookingUrl, startingRate, type MiamiQuote } from "@/lib/miami/quotes";
 import { DatePicker } from "./DatePicker";
+import { Icon } from "./Icon";
 import { useMiami } from "./MiamiProvider";
 import { SaveCar } from "./VehicleCard";
 import { FleetImage } from "./FleetImage";
 import { checkPrice, useTripQuote } from "./TripPrice";
 import styles from "./Collection.module.css";
 
-type Props = { car: MiamiCar; photos: string[] };
+type Props = { car: MiamiCar; photos: string[]; pickup: Pickup | null; missing: boolean };
 
-function Gallery({ car, photos }: Props) {
+function Gallery({ car, photos }: Pick<Props, "car" | "photos">) {
   const [selected, select] = useState(0);
   return (
     <figure className={styles.gallery}>
@@ -46,7 +47,7 @@ function Gallery({ car, photos }: Props) {
           ))}
         </div>
       )}
-      <figcaption>{[listingDetails(car), car.type, "Miami, FL"].filter(Boolean).join(" · ")}</figcaption>
+      <figcaption>{[listingDetails(car), car.type, car.supplier.name].filter(Boolean).join(" · ")}</figcaption>
     </figure>
   );
 }
@@ -81,17 +82,18 @@ function Pricing({ quote, car }: { quote: MiamiQuote; car: MiamiCar }) {
   );
 }
 
-export function VehicleDetail({ car, photos }: Props) {
+export function VehicleDetail({ car, photos, pickup, missing }: Props) {
   const search = useMiami();
   const { href, start, end } = search;
-  const { quote, key, update } = useTripQuote(car);
-  const destination = bookingUrl(car, search, quote);
+  const { quote, key, update } = useTripQuote(car, !missing);
+  const removed = missing || quote.state === "removed";
+  const destination = removed ? null : bookingUrl(car, search, quote);
   const request = href("/miami/concierge", { car: car.id, source: "vehicle", scenario: "" });
   const similar = href("/miami/concierge", {
-    ...(quote.state === "removed" ? { q: car.name } : { car: car.id }),
+    ...(removed ? { q: car.name } : { car: car.id }),
     source: "vehicle",
     similar: "1",
-    scenario: quote.state === "removed" ? search.scenario : "",
+    scenario: removed ? search.scenario : "",
   });
   const dated = quote.days > 0;
   const viewed = useRef("");
@@ -112,14 +114,6 @@ export function VehicleDetail({ car, photos }: Props) {
     };
   }, [car.id, start, end]);
 
-  // Check the current privacy choice at activation, including after a slow price check.
-  function handoff() {
-    const consent = getConsentPreferences()?.analytics === true && !analyticsPrivacyBlocked(navigator);
-    const url = bookingUrl(car, search, quote, consent);
-    if (url) trackMiami("booking_handoff", { car_id: car.id, dated });
-    return url;
-  }
-
   async function continueBooking() {
     if (!key || !destination || pending.current) return;
     const controller = new AbortController();
@@ -134,8 +128,7 @@ export function VehicleDetail({ car, photos }: Props) {
       update(next);
       return;
     }
-    const url = handoff();
-    if (url) window.location.assign(url);
+    window.location.assign(handoffUrl(destination, search.mode, "miami-detail"));
   }
 
   return (
@@ -159,7 +152,7 @@ export function VehicleDetail({ car, photos }: Props) {
           {car.brand} <em>{car.model}</em>
         </h1>
       </div>
-      {quote.state === "removed" ? (
+      {removed ? (
         <section className={`${styles.panel} ${styles.message}`}>
           <h2>This car is no longer listed.</h2>
           <p>Our team can check for a similar car in Miami.</p>
@@ -173,7 +166,11 @@ export function VehicleDetail({ car, photos }: Props) {
             <Gallery key={car.id} car={car} photos={photos} />
             <section className={`${styles.panel} ${styles.quote}`} aria-label="Rental details">
               <div className={styles.detailsGroup}>
-                <strong>{car.supplier.name}</strong>
+                <strong className={styles.pickup}>
+                  <Icon name="pin" />
+                  {pickup ? `Pickup in ${pickup.city}, ${pickup.state}` : "Miami area pickup"}
+                </strong>
+                {!pickup && <p className={styles.note}>Confirm the pickup city with the operator.</p>}
                 <div>
                   <DatePicker />
                 </div>
@@ -211,16 +208,7 @@ export function VehicleDetail({ car, photos }: Props) {
                     target={search.mode === "preview" ? "_blank" : undefined}
                     rel="noopener noreferrer"
                     referrerPolicy="no-referrer"
-                    onClick={(event) => {
-                      const url = handoff();
-                      if (!url) return event.preventDefault();
-                      const link = event.currentTarget;
-                      link.href = url;
-                      // Preserve native new-tab handling, then restore the clean copyable URL.
-                      setTimeout(() => {
-                        link.href = destination;
-                      }, 0);
-                    }}
+                    {...handoffLink(destination, search.mode, "miami-detail")}
                   >
                     Continue to booking <Arrow />
                   </a>

@@ -145,6 +145,8 @@
   min-height: 48px;
   border-radius: 10px;
   text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 .info small {
   text-align: center;

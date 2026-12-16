@@ -1,6 +1,6 @@
 import { notFound } from "next/navigation";
 import { VehicleDetail } from "@/components/miami/VehicleDetail";
-import { getGallery, getMiamiFleet } from "@/lib/miami/server/fleet";
+import { getVehicleDetail, getMiamiFleet } from "@/lib/miami/server/fleet";
 import { getPausedCars } from "@/lib/miami/config";
 
 type Props = { params: Promise<{ id: string }> };
@@ -12,11 +12,11 @@ async function vehicle({ params }: Props) {
 }
 export async function generateMetadata(props: Props) {
   const car = await vehicle(props);
-  const title = car.name + " in Miami";
+  const title = car.name + " in the Miami area";
   const description =
     "Explore the " +
     car.name +
-    " in Miami with Drive Exotiq. Review pricing and request a reservation on Exotiq.";
+    " in the Miami area with Drive Exotiq. Review pickup, pricing and reservation details on Exotiq.";
   const url = "/miami/" + car.id;
   const images = [car.image];
   return {
@@ -30,5 +30,5 @@ export async function generateMetadata(props: Props) {
 }
 export default async function VehiclePage(props: Props) {
   const car = await vehicle(props);
-  return <VehicleDetail car={car} photos={await getGallery(car)} />;
+  return <VehicleDetail car={car} {...await getVehicleDetail(car)} />;
 }

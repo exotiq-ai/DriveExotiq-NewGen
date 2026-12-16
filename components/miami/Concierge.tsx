@@ -11,6 +11,7 @@ import { addDays, formatDay } from "@/lib/miami/dates";
 import { isRemoved, startingRate, tripDays } from "@/lib/miami/quotes";
 import { trackMiami } from "@/lib/miami/analytics";
 import { useMiami } from "./MiamiProvider";
+import { usePickup } from "@/components/miami/usePickup";
 import { VehicleCard } from "./VehicleCard";
 import { FleetImage } from "./FleetImage";
 import { DatePicker } from "./DatePicker";
@@ -23,7 +24,7 @@ const DeskWalkthrough = dynamic(() =>
 );
 type View = "request" | "rari" | "receipt" | "offers" | "desk";
 const deliveryRequests = ["Hotel delivery request", "Airport delivery request"];
-const pickupAreas = ["Miami Beach", "Design District", "Brickell", "Flexible in Miami", ...deliveryRequests];
+const pickupAreas = ["Flexible in the Miami area", "Miami", "Miami Beach", "Aventura", "Design District", "Brickell", ...deliveryRequests];
 const channels = { email: "Email", sms: "Text", phone: "Phone call" };
 
 export function Concierge({
@@ -112,7 +113,10 @@ function Request({
   const screen = useScreen(view);
   // A model typed for another city must never select a Miami listing.
   const match = cityRequest ? undefined : requestedCar(cars, preference, carId);
-  const requested = match && !isRemoved(match, miami) ? match : undefined;
+  const listing = match && !isRemoved(match, miami) ? match : undefined;
+  const location = usePickup("miami", miami.sample ? undefined : listing);
+  const requested = location?.missing ? undefined : listing;
+  const listedPickup = location?.pickup && `Listed pickup in ${location.pickup.city}, ${location.pickup.state}`;
   // Range separators vary across browser and server ICU versions.
   const dates =
     start && end
@@ -251,7 +255,7 @@ function Request({
               </div>
               <div className={s.bubble}>
                 I’m looking for {preference.trim() || "a convertible"} near{" "}
-                {pickup === "Flexible in Miami" ? "Miami" : pickup}.
+                {pickup}.
               </div>
               <div>
                 <small>Rari · AI</small>Let’s pass your car, dates and pickup area to the team. Would you like
@@ -339,7 +343,7 @@ function Request({
             <h2>{preference.trim()}</h2>
             {requested && listingDetails(requested) && <small>{listingDetails(requested)}</small>}
             <div>
-              {cityRequest ? city.trim() : "Miami, FL"} · {reply.dates}
+              {cityRequest ? city.trim() : listedPickup || "Miami area"} · {reply.dates}
             </div>
             <div className={s.line}>
               <small>Preferred pickup or delivery</small>
@@ -498,7 +502,7 @@ function Request({
                   </div>
                 )}
                 <div className={s.row}>
-                  {cityRequest ? "Trip dates" : "Miami, FL"} <DatePicker />
+                  Trip dates <DatePicker />
                 </div>
                 <label className={s.field}>
                   Preferred car
@@ -517,6 +521,7 @@ function Request({
                       <small>
                         {[requested.name, listingDetails(requested), startingRate(requested)].filter(Boolean).join(" · ")}
                       </small>
+                      {listedPickup && <div>{listedPickup}</div>}
                       <div>
                         <Link className="dx-textlink" href={href("/miami/" + requested.id)}>
                           View car and pricing <Arrow />
@@ -536,6 +541,9 @@ function Request({
                     ))}
                   </select>
                 </label>
+                {!cityRequest && !deliveryRequests.includes(pickup) && (
+                  <small>We’ll confirm your preferred pickup location and any additional fee.</small>
+                )}
                 {deliveryRequests.includes(pickup) && (
                   <small role="status">
                     Our team will check delivery availability and confirm any fee with you. We’ll ask for the

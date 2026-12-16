@@ -83,6 +83,21 @@ assert.match(removed, /no longer listed/);
 assert.match(removed, /similar=1/);
 const detail = await page("/miami/mclaren-765lt" + dates);
 assert.match(detail, /Drive Exotiq Miami/);
+if (hosted) {
+  for (const [city, slug] of [["miami", "mclaren-artura"], ["tampa", "2021-lamborghini-urus-2"]]) {
+    const response = await local("/api/miami/pickup?city=" + city + "&car=" + slug);
+    assert.equal(response.status, 200);
+    assert.match(response.headers.get("cache-control"), /no-store/);
+    const { pickup, missing } = await response.json();
+    assert.ok(!missing && pickup?.city && pickup.state === "FL");
+    if (city === "miami") {
+      const body = await page("/miami/" + slug + dates + "&city=tampa&pickup=Override");
+      assert.ok(body.includes("Pickup in " + pickup.city + ", " + pickup.state));
+      assert.ok(!body.includes("Pickup in Override"));
+    }
+  }
+  assert.equal((await local("/api/miami/pickup?city=ark&car=mclaren-gt")).status, 400);
+}
 const concierge = await page("/miami/concierge" + dates + "&rari=1");
 const saved = await page("/miami/garage" + dates + "&share=mclaren-gt");
 assert.match(saved, /Shared · Read only/);

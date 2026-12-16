@@ -1,12 +1,12 @@
 # Drive Exotiq Miami marketplace
 
-Drive Exotiq Miami (`miami`) controls the catalog and the booking record, including ARK inventory. Drive handles discovery, dates, the Garage and concierge help. [The hosted booking app](https://book.exotiq.rent/miami) handles pickup times, booking requests, approval, identity and payment.
+Drive Exotiq Miami (`miami`) supplies Miami listings. Tampa uses `exotics-by-the-bay`. ARK remains separate. Never transplant an ARK listing slug to the Miami catalog. Drive handles discovery, dates, the Garage and concierge help. [The hosted booking app](https://book.exotiq.rent/miami) handles pickup times, booking requests, approval, identity and payment.
 
 ## Pickup location
 
 Miami is the default. In the homepage search, selecting **Tampa, FL** and **Find cars** opens [Exotiq’s Tampa storefront](https://book.exotiq.rent/exotics-by-the-bay). That storefront supplies the fleet, calendar, rates and booking flow. Only a valid pair of `start` and `end` dates travels with the guest. Without dates, the guest can browse the full Tampa fleet. The Miami collection and Garage stay scoped to Miami.
 
-**Florida · All cars** opens `/florida` with dates. The list combines published Miami and Tampa cars, with each pickup city taken from its own feed. Each card and booking review names the pickup city. Delivery elsewhere requires separate confirmation. When a feed fails, show the remaining city and identify the missing one. Only Exotiq confirms availability and the final price.
+**Florida · All cars** opens `/florida` with dates. The list combines published cars from the Miami and Tampa markets. Cards identify the pickup area. Opening a car checks its actual pickup city and state. A Miami-area car may be in Aventura or Miami Beach. Delivery elsewhere requires separate confirmation. When a feed fails, show the remaining city and identify the missing one. Only Exotiq confirms availability and the final price.
 
 **Other city** opens `/request-city` with dates. Check the requested city, rental dates, vehicle preference, pickup or delivery request and reply method in the Drive Exotiq inbox. For demand reports use `payload.source = 'city-request'` and `payload.requestedCity`. The internal Miami queue identifies the team handling intake. It does not indicate where the guest needs a car. A city request has no supplier or listing, makes no booking, and does not enroll the guest in marketing. Check availability with partners without passing along guest contact details.
 
@@ -53,10 +53,22 @@ Preview email and concierge forms simulate submissions. When enabled, booking li
 
 ## Data and safeguards
 
-- [Fleet reads](../../lib/miami/server/fleet.ts) use `public_team_fleet` and `public_vehicle_by_slug` for Miami only. The catalog and gallery use a three-minute revalidation interval. Photos must be public vehicle images. Missing covers stay out of the collection. A configured outage offers concierge help. No sample data replaces an unavailable feed.
-- The listing slug identifies each selectable vehicle. Never replace an old ARK listing based only on a model match. Its old local Garage data stays separate. Legacy links with no match can return to the collection or request help. Confirm slug stability and any exact legacy mapping with the rental team.
+- [Fleet reads](../../lib/miami/server/fleet.ts) cache `public_team_fleet` for three minutes per market. Miami details get pickup and gallery together from an uncached `public_vehicle_by_slug`. The [pickup endpoint](../../app/api/miami/pickup/route.ts) checks a selected car against its own catalog, verifies both team and slug, and returns only public pickup city, state and listing status. A missing listing loses its booking link. Unknown location shows an area and asks for confirmation. Photos must be public vehicle images. Missing covers stay out of the collection. A configured outage offers concierge help. No sample data replaces an unavailable feed.
+- The operator and listing slug together identify a selectable vehicle. Never replace an old ARK listing based only on a model match. Its old local Garage data stays separate. Legacy links with no match can return to the collection or request help. Confirm slug stability and any exact legacy mapping with the rental team.
 - With live quotes enabled, [the trip route](../../app/api/miami/trip/route.ts) checks `public_fleet_busy` for the full date range, including return day. Minimum rental lengths are enforced. Only cards near the viewport request `public_vehicle_quote`. The default initial price matches checkout's explicit exclusion of optional protection. No selection or waiver is sent to checkout. Validate USD, charged days and integer `grand_total_cents`. Never calculate totals from a day rate. Dates, quotes and availability reads are uncached.
-- With live quotes enabled, dated continuation checks the calendar and amount again before opening `https://book.exotiq.rent/miami/{vehicle_slug}/book?start=YYYY-MM-DD&end=YYYY-MM-DD`. In connected mode, an analytics opt-in without a browser privacy signal adds four fixed referral labels (`driveexotiq`, `referral`, `miami`, `detail`). No visitor IDs, incoming tracking parameters, search text or guest details pass through. The consent-gated `Miami Marketplace` event with action `booking_handoff` measures a click. Its outbound fields keep the inbound campaign intact. Reconcile bookings separately in Command Center.
+- With live quotes enabled, dated continuation checks the calendar and amount again before opening `https://book.exotiq.rent/miami/{vehicle_slug}/book?start=YYYY-MM-DD&end=YYYY-MM-DD`. The current consent choice is read after that check.
+
+## Booking attribution
+
+[Outbound links](../../lib/miami/handoff.ts) are clean when rendered or copied. In assisted and connected mode, a click from either production Drive domain adds `utm_source=driveexotiq` and `utm_medium=referral` plus the two labels below only with analytics consent. Global Privacy Control and Do Not Track suppress attribution. Previews stay untagged. Never forward incoming tags, visitor IDs, guest details, pickup notes or Garage tokens. The destination and any valid dates are independent of consent.
+
+| Destination reached from Drive | utm_campaign | utm_content | Drive action |
+| --- | --- | --- | --- |
+| Miami car detail | miami | detail | booking_handoff |
+| Florida pickup review directly to either operator | florida | card | booking_handoff |
+| Tampa homepage search to the operator storefront | tampa | hero | search_submitted |
+
+Each event carries the outbound market separately from the campaign and placement. A Florida guest who continues through Miami detail for a live quote leaves Drive from that detail page. Rent and Command Center handle their own first-touch attribution and booking events. A click alone cannot prove a submitted reservation.
 - Category filters use supplied body styles when available, with editorial model groupings as fallback. Check body types, colors and covers before featuring cars in campaigns.
 
 ## Release modes

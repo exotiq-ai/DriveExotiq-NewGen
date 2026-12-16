@@ -57,9 +57,9 @@ test("published rates and exact Exotiq links work without a Drive quote or calen
     const expected =
       "https://book.exotiq.rent/miami/mclaren-765lt/book" +
       (state.start ? "?start=2027-01-15&end=2027-01-17" : "");
-    assert.equal(bookingUrl(mc, state, daily, true), expected);
+    assert.equal(bookingUrl(mc, state, daily), expected);
     assert.equal(bookingUrl(mc, { ...state, mode: "assisted" }, daily), expected);
-    assert.equal(bookingUrl(mc, state, quoteFor(mc, trip, price), true), null);
+    assert.equal(bookingUrl(mc, state, quoteFor(mc, trip, price)), null);
     for (const changes of [
       { sample: true },
       { sample: undefined },
@@ -83,7 +83,7 @@ test("published rates and exact Exotiq links work without a Drive quote or calen
   assert.equal(network.mock.callCount(), 0);
 });
 
-test("only opted-in connected trips add fixed campaign labels, preserving the exact listing", () => {
+test("rendered booking URLs preserve the exact listing and exclude incoming attribution", () => {
   const car = cars.find((c) => c.id === "ferrari-purosangue-2");
   for (const dates of [{}, { start: "", end: "" }]) {
     const state = {
@@ -95,17 +95,9 @@ test("only opted-in connected trips add fixed campaign labels, preserving the ex
     };
     const quote = quoteFor(car, state, price);
     const clean = bookingUrl(car, state, quote);
-    assert.equal(bookingUrl(car, { ...state, mode: "preview" }, quote, true), clean);
+    assert.equal(bookingUrl(car, { ...state, mode: "preview" }, quote), clean);
     assert.doesNotMatch(clean, /utm_|secret|private/);
-    const tagged = new URL(bookingUrl(car, state, quote, true));
-    assert.equal(tagged.pathname, "/miami/ferrari-purosangue-2/book");
-    assert.deepEqual(Object.fromEntries(tagged.searchParams), {
-      ...(state.start && { start: trip.start, end: trip.end }),
-      utm_source: "driveexotiq",
-      utm_medium: "referral",
-      utm_campaign: "miami",
-      utm_content: "detail",
-    });
+    assert.equal(new URL(clean).pathname, "/miami/ferrari-purosangue-2/book");
   }
 });
 

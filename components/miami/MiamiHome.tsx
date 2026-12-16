@@ -6,6 +6,7 @@ import { useSearchParams } from "next/navigation";
 import HomeLoop from "@/components/home/HomeLoop";
 import { trackHeroSearch } from "@/lib/miami/analytics";
 import { tampaAvailability } from "@/lib/miami/destinations";
+import { handoffLink } from "@/lib/miami/handoff";
 import { editorialPicks } from "@/lib/miami/merchandising";
 import { DatePicker } from "./DatePicker";
 import { Icon } from "./Icon";
@@ -23,6 +24,7 @@ function RentalSearch() {
       ? selected
       : "miami";
   const tampa = city === "tampa";
+  const tampaUrl = tampaAvailability(start, end, today);
   const preview = mode === "preview";
   const action = (
     <>
@@ -63,12 +65,12 @@ function RentalSearch() {
       {tampa ? (
         <a
           className="dx-find"
-          href={tampaAvailability(start, end, today)}
+          href={tampaUrl}
           aria-describedby={preview ? "dx-tampa-site dx-tampa-tab" : "dx-tampa-site"}
           referrerPolicy="no-referrer"
           rel="noopener noreferrer"
           target={preview ? "_blank" : undefined}
-          onClick={() => trackHeroSearch("tampa", Boolean(start))}
+          {...handoffLink(tampaUrl, mode, "tampa-hero")}
         >
           {action}
         </a>

@@ -11,6 +11,10 @@ export function analyticsPrivacyBlocked(signal?: { globalPrivacyControl?: boolea
   return signal?.globalPrivacyControl === true || signal?.doNotTrack === "1";
 }
 
+export function productionAnalyticsOrigin(origin: string): boolean {
+  return origin === "https://driveexotiq.com" || origin === "https://www.driveexotiq.com";
+}
+
 function acquisitionChannel(state: State) {
   const medium = new URLSearchParams(state.search).get("utm_medium")?.toLowerCase();
   if (["cpc", "ppc", "paid", "paid_social"].includes(medium || "")) return "paid";
@@ -46,7 +50,7 @@ export function createAnalyticsRuntime(config: Config | null, state: () => State
   const eligible = () => {
     const current = state();
     return Boolean(config && current.ready && current.consent && !current.privacySignal && !analyticsAdminPath(current.pathname) &&
-      (config.environment === "preview" || ["https://driveexotiq.com", "https://www.driveexotiq.com"].includes(current.origin)));
+      (config.environment === "preview" || productionAnalyticsOrigin(current.origin)));
   };
   const safeUrl = (raw: string) => {
     try {

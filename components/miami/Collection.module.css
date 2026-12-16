@@ -228,6 +228,15 @@
   min-width: 0;
 }
 
+.pickup {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  color: var(--dx-blue);
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
 .thumbs {
   display: grid;
   grid-template-columns: repeat(5, minmax(0, 1fr));
