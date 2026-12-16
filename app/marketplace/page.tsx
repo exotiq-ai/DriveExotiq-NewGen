@@ -5,15 +5,28 @@ import Link from "next/link";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import WaitlistForm from "@/components/forms/WaitlistForm";
+import { redirect } from "next/navigation";
+import { getMiamiMode } from "@/lib/miami/config";
+import { miamiDestination } from "@/lib/miami/legacy";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
+export const metadata: Metadata = getMiamiMode() !== "off" ? {
+  title: "Miami luxury car collection",
+  alternates: { canonical: "/miami" },
+} : {
   title: "exotiq.rent · A different kind of access. Coming soon.",
   description:
     "The exotic-car rental marketplace from the people behind Drive Exotiq. Coming soon. Join the waitlist for launch updates.",
   alternates: { canonical: "/marketplace" },
 };
-export default function MarketplacePage() {
+export default async function MarketplacePage({
+  searchParams,
+}: {
+  searchParams: Promise<Record<string, string | string[] | undefined>>;
+}) {
+  if (getMiamiMode() !== "off") {
+    redirect(miamiDestination(await searchParams));
+  }
   return (
     <>
       <Header />

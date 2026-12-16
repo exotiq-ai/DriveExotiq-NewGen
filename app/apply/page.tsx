@@ -5,24 +5,34 @@ import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 import ApplicationForm from "@/components/forms/ApplicationForm";
 import { normalizeApplyInterest } from "@/lib/interest";
+import { getMiamiMode } from "@/lib/miami/config";
+import { miamiDestination } from "@/lib/miami/legacy";
 
 export const dynamic = "force-dynamic";
 export const metadata: Metadata = {
   title: "Get on the list",
   description:
-    "Find your people. Join the list for Drive Exotiq sunrise drives and the upcoming exotiq.rent marketplace.",
+    getMiamiMode() === "off"
+      ? "Find your people. Join the list for Drive Exotiq sunrise drives and the upcoming exotiq.rent marketplace."
+      : "Join the Drive Exotiq community for sunrise drives, Cars & Coffee and Miami rental updates.",
   alternates: { canonical: "/apply" },
 };
 
 export default async function ApplyPage({
   searchParams,
 }: {
-  searchParams?: Promise<{ interest?: string }>;
+  searchParams?: Promise<Record<string, string | string[] | undefined>>;
 }) {
-  const query = await searchParams;
-  const defaultInterest = normalizeApplyInterest(query?.interest ?? "drives");
+  const query = (await searchParams) || {};
+  const raw = typeof query.interest === "string" ? query.interest : "drives";
+  const miami = getMiamiMode() !== "off";
+  if (miami) {
+    const intent = raw.trim().toLowerCase();
+    if (intent === "rent" || intent === "access") redirect(miamiDestination(query));
+    if (intent === "waitlist") redirect("/#waitlist");
+  }
+  const defaultInterest = normalizeApplyInterest(raw);
   if (defaultInterest === "title-wrap") {
-    const raw = query?.interest;
     redirect(raw ? `/sponsor?interest=${encodeURIComponent(raw)}` : "/sponsor");
   }
   return (
@@ -66,7 +76,7 @@ export default async function ApplyPage({
           <p>
             Tell us a little about yourself and the drives you’re interested in.
           </p>
-          <ApplicationForm defaultInterest={defaultInterest} />
+          <ApplicationForm defaultInterest={defaultInterest} miami={miami} />
         </section>
       </main>
       <Footer />

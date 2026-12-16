@@ -2,7 +2,9 @@ import Link from "next/link";
 import Arrow from "@/components/ui/Arrow";
 import Emblem from "@/components/ui/Emblem";
 import CookieSettingsButton from "@/components/CookieSettingsButton";
+import { marketplaceLink } from "@/components/layout/marketplace";
 export default function SiteFooter() {
+  const marketplace = marketplaceLink();
   return (
     <footer className="site-footer">
       <div className="site-wrap">
@@ -44,7 +46,7 @@ export default function SiteFooter() {
             </span>
             <Link href="/drives">The drives</Link>
             <Link href="/tour">The roadbook</Link>
-            <Link href="/marketplace">The garage</Link>
+            <Link href={marketplace.href}>{marketplace.label}</Link>
             <Link href="/blog">The journal</Link>
           </nav>
           <nav aria-label="Connect">

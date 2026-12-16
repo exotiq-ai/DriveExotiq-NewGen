@@ -84,7 +84,7 @@
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: #6cbde6;
+  background: var(--site-blue);
   flex-shrink: 0;
 }
 .home-hero-edition {
@@ -145,7 +145,7 @@
   justify-content: space-between;
 }
 .home-hero-index > span {
-  color: #6cbde6;
+  color: var(--site-blue);
 }
 .home-section-label {
   display: flex;
@@ -355,7 +355,7 @@
   padding: 14px 24px 14px 0;
 }
 .home-garage-tabs button[aria-selected="true"] {
-  border-top-color: #6cbde6;
+  border-top-color: var(--site-blue);
   color: #f0ede6;
 }
 .home-garage-tabs button:hover {
@@ -368,7 +368,7 @@
 .home-tab-indicator {
   margin-left: auto;
   margin-right: 14px;
-  color: #6cbde6;
+  color: var(--site-blue);
   font-size: 23px;
   opacity: 0;
 }
@@ -519,7 +519,7 @@
   padding-top: 65px;
 }
 .home-invitation {
-  background: #6cbde6;
+  background: var(--site-blue);
   color: #11191b;
   padding: 54px 0 58px;
 }
@@ -1222,7 +1222,7 @@
   font-size: 13px;
 }
 .garage-study .home-garage-tabs button[aria-selected="true"] {
-  border-top-color: #6cbde6;
+  border-top-color: var(--site-blue);
 }
 .garage-study .home-car-panel {
   position: relative;
@@ -1327,7 +1327,7 @@
   color: #9da59d;
 }
 .garage-study-counter > span:first-child {
-  color: #6cbde6;
+  color: var(--site-blue);
 }
 .garage-study-counter > span:nth-child(2) {
   color: #65716b;
@@ -1394,7 +1394,7 @@
 }
 .garage-study-scroll > span {
   font-size: 20px;
-  color: #6cbde6;
+  color: var(--site-blue);
 }
 .garage-study-progress {
   height: 2px;
@@ -1405,7 +1405,7 @@
   display: block;
   width: 100%;
   height: 100%;
-  background: #6cbde6;
+  background: var(--site-blue);
   transform: scaleX(var(--garage-progress));
   transform-origin: left center;
 }
@@ -2315,7 +2315,7 @@
     transform 0.2s;
 }
 .home-chapters a[aria-current="location"] .home-chapter-dot {
-  background: #6cbde6;
+  background: var(--site-blue);
   transform: scale(1.5);
 }
 .home-chapter-label {
@@ -2337,7 +2337,7 @@
     transform 0.2s;
 }
 .home-chapter-label > span {
-  color: #6cbde6;
+  color: var(--site-blue);
   font-size: 9px;
   margin-right: 9px;
 }
@@ -2360,7 +2360,7 @@
   width: 100%;
   height: var(--journey-progress, 0%);
   max-height: 100%;
-  background: #6cbde6;
+  background: var(--site-blue);
 }
 .home-road-actions {
   display: flex;
@@ -2561,7 +2561,7 @@
   color: #f0ede6;
 }
 .home-film-error a {
-  color: #6cbde6;
+  color: var(--site-blue);
   text-decoration: underline;
 }
 @media (max-width: 1100px) {

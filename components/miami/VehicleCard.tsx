@@ -1,0 +1,66 @@
+"use client";
+
+import { FleetImage } from "./FleetImage";
+import { PickupBadge } from "./PickupBadge";
+import { TripPrice } from "./TripPrice";
+import Link from "next/link";
+import Arrow from "@/components/ui/Arrow";
+import { listingDetails, type MiamiCar } from "@/lib/miami/catalog";
+import { isRemoved } from "@/lib/miami/quotes";
+import { useMiami } from "./MiamiProvider";
+import styles from "./Collection.module.css";
+
+export function SaveCar({ car }: { car: MiamiCar }) {
+  const { saved, toggleSaved } = useMiami();
+  const active = saved.includes(car.id);
+  const label = [car.name, listingDetails(car)].filter(Boolean).join(", ");
+  return (
+    <button
+      type="button"
+      className={styles.heart}
+      aria-label={active ? `Remove ${label} from My Garage` : `Save ${label} to My Garage`}
+      aria-pressed={active}
+      onClick={() => toggleSaved(car.id)}
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill={active ? "currentColor" : "none"}>
+        <path
+          d="M12 21 3 12C-2 5 6 0 12 6 18 0 26 5 21 12Z"
+          stroke="currentColor"
+          strokeWidth="1.65"
+          strokeLinejoin="round"
+        />
+      </svg>
+    </button>
+  );
+}
+
+export function VehicleCard({ car, readOnly = false }: { car: MiamiCar; readOnly?: boolean }) {
+  const search = useMiami();
+  const removed = isRemoved(car, search);
+  const details = listingDetails(car);
+  return (
+    <article className={styles.card}>
+      <Link prefetch={false} href={search.href(`/miami/${car.id}`)} className={styles.cardLink}>
+        <span className={styles.cover}>
+          {removed ? (
+            <span>Find a similar car</span>
+          ) : (
+            <>
+              <FleetImage car={car} sizes="(max-width: 560px) 90vw, (max-width: 850px) 44vw, 30vw" />
+              {!search.sample && <PickupBadge area="Miami" pickup={car.pickup} />}
+            </>
+          )}
+        </span>
+        <span className={styles.name}>
+          {car.brand} <strong>{car.model}</strong>
+          {details && <span className={styles.color}> · {details}</span>}
+        </span>
+        <span className={styles.money}>
+          <TripPrice car={car} />
+          <Arrow />
+        </span>
+      </Link>
+      {!readOnly && (!removed || search.saved.includes(car.id)) && <SaveCar car={car} />}
+    </article>
+  );
+}

@@ -2,8 +2,8 @@
 const labels: Record<string, ReadonlySet<string>> = {
   utm_source: new Set(['linktree', 'instagram', 'facebook', 'google', 'newsletter', 'business_card']),
   utm_medium: new Set(['referral', 'social', 'organic_social', 'paid_social', 'cpc', 'email', 'qr']),
-  utm_campaign: new Set(['profile_hub', 'business_card', 'launch', 'community', 'marketplace']),
-  utm_content: new Set(['drivers', 'operators', 'investors']),
+  utm_campaign: new Set(['profile_hub', 'business_card', 'launch', 'community', 'marketplace', 'miami_pilot']),
+  utm_content: new Set(['drivers', 'operators', 'investors', 'miami_beach', 'design_district', 'brickell']),
 };
 type Tags = Record<string, string>;
 type Storage = Pick<globalThis.Storage, 'getItem' | 'setItem' | 'removeItem'>;
@@ -12,7 +12,9 @@ const lifetime = 30 * 60 * 1000;
 
 export function cleanCampaignTags(raw: unknown): Tags {
   if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return {};
-  return Object.fromEntries(Object.entries(raw).filter(([name, value]) => typeof value === 'string' && labels[name]?.has(value)));
+  return Object.fromEntries(Object.entries(raw).filter(([name, value]) =>
+    typeof value === 'string' && Object.prototype.hasOwnProperty.call(labels, name) && labels[name].has(value)
+  ));
 }
 
 /** Call capture only with analytics consent; clear on refusal or revocation. */

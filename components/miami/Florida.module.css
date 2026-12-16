@@ -1,0 +1,161 @@
+.top,
+.cities {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.65em;
+}
+.top {
+  justify-content: space-between;
+  font-size: clamp(13px, 1.12vw, 17px);
+  margin-bottom: 1.1em;
+}
+.top a {
+  min-height: 40px;
+}
+.intro {
+  color: var(--dx-muted);
+  margin-top: -0.5em;
+  text-wrap: pretty;
+}
+.cities {
+  margin-block: 1.4em 1em;
+}
+.cities button span {
+  opacity: 0.8;
+  font-variant-numeric: tabular-nums;
+  font-size: 0.9em;
+}
+.cities button[aria-pressed="true"] {
+  background: var(--dx-blue);
+  color: var(--dx-bg);
+  border-color: transparent;
+}
+.glass {
+  order: -1;
+  display: grid;
+  place-items: center;
+  width: 3em;
+  color: var(--dx-blue);
+}
+.order {
+  display: flex;
+  align-items: center;
+  position: relative;
+}
+.order svg {
+  position: absolute;
+  right: 0.8em;
+  width: 1em;
+  height: 1em;
+  transform: rotate(90deg);
+  pointer-events: none;
+}
+.sort {
+  appearance: none;
+  padding: 0.68em 2.4em 0.68em 1.05em;
+  border-radius: 30px;
+  border: 1px solid #48494f;
+  cursor: pointer;
+  color: var(--dx-fg);
+  font-size: max(14px, 0.9em);
+  min-height: 44px;
+  background: var(--dx-panel);
+}
+.card {
+  width: 100%;
+  text-align: left;
+  cursor: pointer;
+}
+.review {
+  background: var(--dx-panel);
+  color: var(--dx-fg);
+  padding: 0;
+  border: 1px solid #41434a;
+  border-radius: 19px;
+  margin: auto;
+  width: min(92vw, 480px);
+  max-height: 93svh;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  font: 400 15px/1.45 var(--dx-copy);
+}
+.photo {
+  height: min(29svh, 253px);
+  position: relative;
+  background: var(--dx-bg);
+}
+.photo img {
+  object-fit: cover;
+}
+.photo button {
+  display: grid;
+  place-items: center;
+  position: absolute;
+  right: 12px;
+  top: 12px;
+  width: 44px;
+  height: 44px;
+  background: #09090de6;
+  border-radius: 50%;
+}
+.info {
+  display: grid;
+  padding: clamp(17px, 4vw, 26px);
+  gap: 0.55em;
+  color: var(--dx-muted);
+}
+.info h2 {
+  display: flex;
+  align-items: center;
+  gap: 0.4em;
+  color: var(--dx-blue);
+  font-weight: 600;
+  font-size: 1.13em;
+}
+.model {
+  font: 500 clamp(24px, 6.8vw, 34px)/1.08 var(--dx-display);
+  letter-spacing: -0.04em;
+  color: var(--dx-fg);
+}
+.rate {
+  color: var(--dx-price);
+  font-size: 1.26em;
+}
+.info a {
+  margin-top: 0.5em;
+  min-height: 48px;
+  border-radius: 10px;
+  text-align: center;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+.info small {
+  text-align: center;
+  font-size: 13px;
+}
+.info button {
+  min-height: 40px;
+}
+@media (max-width: 560px) {
+  .cities {
+    gap: 6px;
+    flex-wrap: nowrap;
+  }
+  .cities button {
+    font-size: clamp(12px, 3.25vw, 14px);
+    padding-inline: 0.6em;
+    gap: 0.42em;
+    flex-grow: 1;
+    min-height: 44px;
+  }
+  .top {
+    font-size: 12.5px;
+  }
+  .order svg {
+    right: 8px;
+  }
+  .sort {
+    padding-inline: 10px 26px;
+  }
+}

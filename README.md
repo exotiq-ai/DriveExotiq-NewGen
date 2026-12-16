@@ -4,6 +4,8 @@ The Astra Next.js website for driving invitations, road stories and the upcoming
 
 ## Develop
 
+For the [local Miami concierge rehearsal](docs/miami/phase-1.md#local-concierge-rehearsal), run `npm run dev:concierge` after installing dependencies. Follow a sample request from the guest’s car selection to [the Drive Exotiq staff inbox](docs/miami/operations.md#staff-rehearsal). Miami stays off by default. Real fleet links in this rehearsal and the [booking preview](docs/miami/phase-1.md#run-the-preview) open live Exotiq. Stop on the first booking screen. Keep all email tests local.
+
 Use Node.js 22, run `npm ci`, and create `.env.local`:
 
 ```dotenv
@@ -68,12 +70,15 @@ Require the stable GitHub check **Verify Astra** on pull requests into `producti
 - Site `a9dc6785-ca82-407f-8899-edc4ebf23fd0`; conflicting `SITE_ID` and `NETLIFY_SITE_ID` values are rejected.
 - `BRANCH=production-astra`; an attached Git checkout must agree. Detached provider checkouts use the provider's branch identity.
 - `NEXT_PUBLIC_SITE_MODE=production`, `NEXT_PUBLIC_SITE_URL=https://driveexotiq.com` and `NEXT_PUBLIC_FORM_MODE=live`.
+- If Miami is enabled, require the [Miami production settings](docs/miami/operations.md#before-accepting-requests) in the build as well as the runtime. An explicitly enabled build with missing settings stops before Next can render the older homepage. Unset or `off` keeps the existing site.
 
 Automatic Netlify builds must provide a recognized context. Other Netlify contexts retain preview mode. Local builds without a Netlify context, including production-mode QA, validate the Astra source without requiring a deployment identity. There is no skip/bypass environment variable. The guard is an accidental-deployment control; it cannot prevent an administrator deliberately changing the guard or directly publishing other prebuilt artifacts. Branch protection, exact project targeting and the production lock provide the other controls.
 
 ### Build, verify and publish
 
 Production is `driveexotiq-newgen` (`a9dc6785-ca82-407f-8899-edc4ebf23fd0`), serving `https://driveexotiq.com`. Keep the published deploy locked while promoting a release. Merge the verified pull request into `production-astra`, then let the Git-connected Netlify build use that branch and its production context. Confirm its site ID, branch, commit SHA, successful build and source marker before using its immutable deploy URL for verification. The lock permits builds while preventing automatic publication.
+
+For Miami direct booking links with optional concierge help, first follow the [assisted candidate checks](docs/miami/operations.md#check-the-assisted-candidate). Production permalinks are read-only for forms and staff actions. They remain publicly readable. Never use them as a team sandbox.
 
 ```sh
 npm run test:images -- https://DEPLOY-ID--driveexotiq-newgen.netlify.app

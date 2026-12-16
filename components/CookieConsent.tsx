@@ -44,7 +44,7 @@ function useIsMobile() {
  * 2026-07-08: the full card covered the bottom quarter of the film during the
  * cold open + door beats). Presentation only — consent logic is identical.
  */
-export default function CookieConsent() {
+export default function CookieConsent({ miami = false }: { miami?: boolean }) {
   const [visible, setVisible] = useState(false);
   const [expanded, setExpanded] = useState(false);
   const [functional, setFunctional] = useState(false);
@@ -160,7 +160,9 @@ export default function CookieConsent() {
         <div>
           <p className="text-sm font-medium text-ink">Functional</p>
           <p className="text-xs text-ink-3">
-            No optional functional storage is currently used.
+            {miami
+              ? "My Garage uses this device when you save a car. Form retries use a temporary identifier. Both work independently of optional cookies."
+              : "No optional functional storage is currently used."}
           </p>
         </div>
         <Toggle

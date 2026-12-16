@@ -1,4 +1,5 @@
 import { recordGa4Lead } from "@/lib/ga4-server";
+import { getMiamiMode } from "@/lib/miami/config";
 import { isFormPreview } from "@/lib/preview";
 import { NextResponse } from "next/server";
 import { getSupabaseAdmin } from "@/lib/supabase-admin";
@@ -10,11 +11,16 @@ export const dynamic = "force-dynamic";
 export async function POST(request: Request) {
   try {
     const body = await request.json();
+    // The legacy form also accepts Miami as free text. Only the dedicated
+    // signup requests this confirmation. Never persist the display choice.
+    const updates = body?.intent === "miami-updates";
+    const mode = updates ? getMiamiMode() : null;
+    const preview = isFormPreview || mode === "preview";
 
     // Honeypot — silently drop bots (fake success).
     if (typeof body?.website === "string" && body.website.trim() !== "") {
       return NextResponse.json(
-        { success: true, ...(isFormPreview ? { preview: true } : {}) },
+        { success: true, ...(preview ? { preview: true } : {}) },
         { status: 201 },
       );
     }
@@ -30,7 +36,7 @@ export async function POST(request: Request) {
       );
     }
     // Validate the preview exercise, without storing a record or contacting providers.
-    if (isFormPreview) {
+    if (preview) {
       return NextResponse.json(
         { success: true, preview: true, waitlist: null },
         { status: 201 },
@@ -38,6 +44,9 @@ export async function POST(request: Request) {
     }
 
     const data = parsed.data;
+    if (updates && (mode === "off" || data.city !== "Miami")) {
+      return NextResponse.json({ error: "Miami updates are unavailable." }, { status: 404 });
+    }
 
     const ipAddress =
       request.headers.get("x-forwarded-for")?.split(",")[0]?.trim() || null;
@@ -83,11 +92,14 @@ export async function POST(request: Request) {
 
     // Subscriber confirmation + admin notice (lib/email-send: failures are
     // logged and swallowed, never break the signup).
-    await sendWaitlistEmails({
-      email: data.email.toLowerCase().trim(),
-      city: data.city || null,
-      desired_car: data.desiredCar || null,
-    });
+    await sendWaitlistEmails(
+      {
+        email: data.email.toLowerCase().trim(),
+        city: data.city || null,
+        desired_car: data.desiredCar || null,
+      },
+      updates ? "miami-updates" : "waitlist",
+    );
 
     return NextResponse.json(
       { success: true, waitlist: inserted },

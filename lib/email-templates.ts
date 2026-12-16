@@ -52,7 +52,7 @@ export function esc(value: unknown): string {
 const INK = '#F3F1EC';
 const INK2 = '#ABA8A1';
 const INK3 = '#6F6D67';
-const GULF = '#6CBDE6';
+const GULF = '#A6D2E9';
 const CANVAS = '#0B0B0C';
 const SURFACE = '#161618';
 const LINE = '#28282C';
@@ -176,18 +176,23 @@ const replyNote = () =>
 
 /* ---------- user-facing confirmations ---------- */
 
+const miamiCollectionLink = () =>
+  `You can browse the <a href="${SITE}/miami" style="color:${GULF};">Miami collection</a> without a community invitation.`;
+
 /** Application ("Get on the list") confirmation — to the applicant. */
-export function applicationConfirmationEmail(a: ApplicationData): string {
+export function applicationConfirmationEmail(a: ApplicationData, miami = false): string {
   const firstName = esc(a.full_name.split(' ')[0] || a.full_name);
   const content = `
-    ${kicker('The list')}
-    ${h1('You&rsquo;re on the list.')}
+    ${kicker(miami ? 'Community' : 'The list')}
+    ${h1(miami ? 'Application received.' : 'You&rsquo;re on the list.')}
     ${jewel('Built for the people who actually drive the car.')}
-    ${p(`Hi ${firstName}. We&rsquo;ve got your application. We review every name personally and keep this list small on purpose. One list for the drives, the Denver-to-Miami tour, and what&rsquo;s coming with exotiq.rent.`)}
+    ${p(miami
+      ? `Hi ${firstName}. Thanks for applying to join the Drive Exotiq community for sunrise drives and Cars &amp; Coffee.`
+      : `Hi ${firstName}. We&rsquo;ve got your application. We review every name personally and keep this list small on purpose. One list for the drives, the Denver-to-Miami tour, and what&rsquo;s coming with exotiq.rent.`)}
     ${card('What happens next', `
-      ${li('We read every name. This stays small on purpose.')}
-      ${li('When a drive fits your city, your invite and the meet point land in your inbox.')}
-      ${li('You&rsquo;ll be first to hear when the tour rolls through, and when exotiq.rent opens.')}
+      ${li(miami ? 'Our team reviews each application personally.' : 'We read every name. This stays small on purpose.')}
+      ${li(miami ? 'We&rsquo;ll email you with our decision.' : 'When a drive fits your city, your invite and the meet point land in your inbox.')}
+      ${li(miami ? miamiCollectionLink() : 'You&rsquo;ll be first to hear when the tour rolls through, and when exotiq.rent opens.')}
     `)}
     ${btn('Scroll the film', SITE)}
     ${replyNote()}
@@ -199,6 +204,18 @@ export function applicationConfirmationEmail(a: ApplicationData): string {
     },
     preheader: 'We read every name personally. Here is what happens next.',
   });
+}
+
+/** Explicit Miami collection updates use the existing marketplace list. */
+export function miamiUpdatesConfirmationEmail(): string {
+  const content = `
+    ${kicker('Miami updates')}
+    ${h1('You&rsquo;re on the Miami list.')}
+    ${p('We&rsquo;ll email you when new cars join the Miami collection.')}
+    ${btn('Explore the collection', `${SITE}/miami`)}
+    ${replyNote()}
+  `;
+  return baseEmailTemplate(content, { preheader: 'New arrivals from Drive Exotiq Miami.' });
 }
 
 /** exotiq.rent waitlist confirmation — to the subscriber. */
@@ -260,16 +277,18 @@ export function sponsorConfirmationEmail(s: SponsorData, tierLabel: string): str
 /* ---------- lifecycle emails ---------- */
 
 /** Approval (to applicant). */
-export function approvalEmail(a: ApplicationData): string {
+export function approvalEmail(a: ApplicationData, miami = false): string {
   const firstName = esc(a.full_name.split(' ')[0] || a.full_name);
   const content = `
     ${kicker('Welcome')}
     ${h1('You&rsquo;re in.')}
     ${jewel('The door is open.')}
-    ${p(`Hi ${firstName}. Your application is approved. Welcome to Drive Exotiq.`)}
+    ${p(miami
+      ? `Hi ${firstName}. We approved your application to join the Drive Exotiq community. Welcome!`
+      : `Hi ${firstName}. Your application is approved. Welcome to Drive Exotiq.`)}
     ${card('What&rsquo;s next', `
       ${li(`Watch for the next drive in ${esc(a.city_of_interest)}. Invites go out a few days ahead.`)}
-      ${li('We&rsquo;ll let you know the moment exotiq.rent opens.')}
+      ${li(miami ? miamiCollectionLink() : 'We&rsquo;ll let you know the moment exotiq.rent opens.')}
     `)}
     ${btn('See the drives', `${SITE}/drives`)}
     ${replyNote()}
@@ -279,18 +298,18 @@ export function approvalEmail(a: ApplicationData): string {
       src: `${SITE}/images/experience/poster/tour-road.jpg`,
       alt: 'The S8 running a canyon road',
     },
-    preheader: 'Your application is approved. Welcome to Drive Exotiq.',
+    preheader: miami ? 'Welcome to the Drive Exotiq community.' : 'Your application is approved. Welcome to Drive Exotiq.',
   });
 }
 
 /** Not this time (to applicant) — graceful, quiet, no hero. */
-export function rejectionEmail(a: ApplicationData): string {
+export function rejectionEmail(a: ApplicationData, miami = false): string {
   const content = `
-    ${h1('Update on your application')}
+    ${h1(miami ? 'Update on your community application' : 'Update on your application')}
     ${p(`Hi ${esc(a.full_name)},`)}
     ${p('Thank you for your interest in Drive Exotiq. We&rsquo;re not able to add you to the list right now. We keep it small on purpose, and space is limited.')}
-    ${p(`If you&rsquo;d like, we&rsquo;ll keep you posted as things open up in ${esc(a.city_of_interest)}, and when the exotiq.rent marketplace launches.`)}
-    ${btn('Join the waitlist', `${SITE}/marketplace`)}
+    ${p(miami ? miamiCollectionLink() : `If you&rsquo;d like, we&rsquo;ll keep you posted as things open up in ${esc(a.city_of_interest)}, and when the exotiq.rent marketplace launches.`)}
+    ${miami ? '' : btn('Join the waitlist', `${SITE}/marketplace`)}
     ${p('You&rsquo;re welcome to reach out again down the road. Thanks for understanding.')}
   `;
   return baseEmailTemplate(content);

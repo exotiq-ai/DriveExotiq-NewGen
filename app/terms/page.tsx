@@ -1,3 +1,4 @@
+import { getMiamiMode, miamiExperience } from "@/lib/miami/config";
 import type { Metadata } from "next";
 import LegalLayout from "@/components/layout/LegalLayout";
 
@@ -9,11 +10,13 @@ export const metadata: Metadata = {
 };
 
 export default function TermsPage() {
+  const mode = getMiamiMode();
+  const bookingEnabled = mode !== "off" && !miamiExperience(mode).sample;
   return (
     <LegalLayout
       title="Website Terms of Service"
       subtitle="Use of the Drive Exotiq Website"
-      lastUpdated="September 8, 2026"
+      lastUpdated={mode === "off" ? "September 8, 2026" : "December 16, 2026"}
     >
       <p>
         These Terms govern your use of the Drive Exotiq website at
@@ -23,13 +26,23 @@ export default function TermsPage() {
       </p>
 
       <h2>Article I: Current Website Services</h2>
-      <p>
-        The current website provides community and event information, stories,
-        applications for invitations, marketplace waitlist registration and
-        partnership inquiries. The exotiq.rent marketplace is upcoming. This
-        website does not currently provide rental bookings, payment checkout,
-        renter accounts or the Rari concierge service.
-      </p>
+      {mode !== "off" ? (
+        <p>
+          You can explore Miami rental cars, save favorites and plan a trip alongside our community events,
+          stories and partnership opportunities.{" "}
+          {mode === "preview"
+            ? "This Miami preview simulates concierge requests and Garage emails." +
+              (bookingEnabled ? " Booking links open the live Drive Exotiq Miami site on book.exotiq.rent." : " Checkout is disabled.")
+            : "Drive Exotiq coordinates inquiries with rental partners. The partner confirms availability, pricing, eligibility and rental terms before booking."}
+        </p>
+      ) : (
+        <p>
+          The current website provides community and event information, stories, applications for
+          invitations, marketplace waitlist registration and partnership inquiries. The exotiq.rent
+          marketplace is upcoming. This website does not currently provide rental bookings, payment
+          checkout, renter accounts or the Rari concierge service.
+        </p>
+      )}
 
       <h2>Article II: Applications and Inquiries</h2>
       <p>
@@ -41,10 +54,9 @@ export default function TermsPage() {
 
       <h2>Article III: Bookings and Payments</h2>
       <p>
-        No rental payment or marketplace service fee is collected through the
-        current public website. Rental eligibility, pricing, operator terms and
-        cancellation policies are not part of the current application or
-        waitlist process.
+        {bookingEnabled
+          ? "Continuing to book.exotiq.rent opens the selected vehicle. Review dates, pickup time, current pricing and rental terms there before requesting a booking. Leaving Drive Exotiq does not reserve a car or collect a payment."
+          : "No rental payment or marketplace service fee is collected through the current public website. Rental eligibility, pricing, operator terms and cancellation policies are not part of the current application or waitlist process."}
       </p>
 
       <h2>Article IV: Disclaimers</h2>

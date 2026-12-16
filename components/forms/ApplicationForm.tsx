@@ -21,8 +21,10 @@ const labelClass = "block text-[13px] tracking-[0.04em] text-ink-2 mb-2";
 
 export default function ApplicationForm({
   defaultInterest = "drives",
+  miami = false,
 }: {
   defaultInterest?: Interest;
+  miami?: boolean;
 }) {
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitError, setSubmitError] = useState(false);
@@ -30,14 +32,11 @@ export default function ApplicationForm({
   const started = useRef(false);
   const router = useRouter();
 
-  // Belt-and-suspenders (deck §5.3): the controlled select must never hold a
-  // value with no matching <option> (e.g. a sponsor tier that slipped past the
-  // ApplyPage redirect guard). Fall back to 'access'.
-  const safeInterest: Interest = APPLY_INTEREST_OPTIONS.some(
-    (o) => o.value === defaultInterest,
-  )
+  // A trip belongs in the collection, separate from community signups.
+  const interests = APPLY_INTEREST_OPTIONS.filter((option) => !miami || option.value !== "access");
+  const safeInterest: Interest = interests.some((o) => o.value === defaultInterest)
     ? defaultInterest
-    : "access";
+    : miami ? "drives" : "access";
 
   const {
     register,
@@ -111,12 +110,17 @@ export default function ApplicationForm({
           defaultValue={safeInterest}
           error={errors.interest?.message}
         >
-          {APPLY_INTEREST_OPTIONS.map((o) => (
+          {interests.map((o) => (
             <option key={o.value} value={o.value}>
               {o.label}
             </option>
           ))}
         </Select>
+        {miami && (
+          <Link className="site-text-link mt-3" href="/miami">
+            Looking to rent? Explore Miami cars
+          </Link>
+        )}
       </div>
 
       {/* Full name */}

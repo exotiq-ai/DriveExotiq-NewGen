@@ -4,13 +4,19 @@
   "private": true,
   "scripts": {
     "dev": "next dev",
+    "dev:miami": "MIAMI_MODE=preview NEXT_PUBLIC_SITE_MODE=preview NEXT_PUBLIC_FORM_MODE=preview NEXT_PUBLIC_SITE_URL=http://127.0.0.1:4317 next dev --hostname 127.0.0.1 --port 4317",
+    "dev:concierge": "MIAMI_MODE=preview NEXT_PUBLIC_SITE_MODE=preview NEXT_PUBLIC_FORM_MODE=preview MIAMI_PREVIEW_ASSISTED=1 MIAMI_LOCAL_WALKTHROUGH=1 NEXT_PUBLIC_SITE_URL=http://127.0.0.1:4318 next dev --hostname 127.0.0.1 --port 4318",
     "build": "node scripts/verify-deployment-source.mjs && next build",
     "start": "next start",
     "lint": "next lint",
     "typecheck": "tsc --noEmit",
     "test": "node --test tests/*.test.mjs",
+    "test:mail-local": "node --test tests/miami-*.local.mjs",
     "test:e2e": "playwright test",
     "test:http": "node tests/preview-http-smoke.mjs",
+    "test:miami": "node tests/miami-http.mjs",
+    "test:miami-candidate": "node tests/miami-candidate.mjs",
+    "test:concierge": "node tests/miami-rehearsal.mjs",
     "test:images": "node scripts/verify-image-delivery.mjs"
   },
   "dependencies": {

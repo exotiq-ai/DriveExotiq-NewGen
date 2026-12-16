@@ -6,6 +6,9 @@ import AnalyticsListener from "@/components/AnalyticsListener";
 import CloudflareAnalytics from "@/components/CloudflareAnalytics";
 import CookieConsent from "@/components/CookieConsent";
 import { isPreview } from "@/lib/preview";
+import { getMiamiMode } from "@/lib/miami/config";
+
+const miami = getMiamiMode() !== "off";
 
 // Drive Exotiq type system (self-hosted, no build-time network fetch):
 // Bricolage Grotesque (display) · Schibsted Grotesk (UI/body) · Spectral (serif voice).
@@ -44,7 +47,8 @@ export const metadata: Metadata = {
     template: "%s · Drive Exotiq",
   },
   description:
-    "Good cars. Better company. Discover sunrise drives, stories from the road, and the next chapter of the exotiq.rent exotic-car marketplace.",
+    miami ? "Discover Miami luxury and exotic rental cars, local stories and sunrise drives with Drive Exotiq."
+      : "Good cars. Better company. Discover sunrise drives, stories from the road, and the next chapter of the exotiq.rent exotic-car marketplace.",
   keywords: [
     "exotic cars",
     "supercar community",
@@ -134,7 +138,8 @@ const ORG_JSON_LD = {
   url: SITE_URL,
   logo: `${SITE_URL}/android-chrome-512x512.png`,
   description:
-    "Drive Exotiq is the community front door to the upcoming exotiq.rent exotic-car marketplace.",
+    miami ? "Drive Exotiq helps guests find luxury and exotic car rentals in Miami and brings drivers together for local events."
+      : "Drive Exotiq is the community front door to the upcoming exotiq.rent exotic-car marketplace.",
   parentOrganization: { "@type": "Organization", name: "Exotiq Inc." },
   sameAs: [
     "https://x.com/driveexotiq",
@@ -161,7 +166,7 @@ export default function RootLayout({
         <CloudflareAnalytics />
         <AnalyticsListener />
         {children}
-        <CookieConsent />
+        <CookieConsent miami={miami} />
       </body>
     </html>
   );

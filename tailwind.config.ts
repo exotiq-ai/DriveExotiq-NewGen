@@ -42,7 +42,7 @@ const config: Config = {
 
         // ---- Legacy tokens (kept so not-yet-migrated pages still compile;
         //      re-pointed onto the warm palette for visual consistency) ----
-        "gulf-blue": "#6CBDE6",
+        "gulf-blue": "#A6D2E9",
         "performance-orange": "#FF5A1F",
         "deep-black": "#0B0B0C",
         "jet-grey": "#161618",
