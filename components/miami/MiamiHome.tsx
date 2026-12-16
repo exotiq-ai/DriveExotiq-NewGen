@@ -2,8 +2,10 @@
 
 import Link from "next/link";
 import Image from "next/image";
+import { useSearchParams } from "next/navigation";
 import HomeLoop from "@/components/home/HomeLoop";
-import { trackMiami } from "@/lib/miami/analytics";
+import { trackHeroSearch } from "@/lib/miami/analytics";
+import { tampaAvailability } from "@/lib/miami/destinations";
 import { editorialPicks } from "@/lib/miami/merchandising";
 import { DatePicker } from "./DatePicker";
 import { Icon } from "./Icon";
@@ -12,8 +14,76 @@ import { MiamiUpdates } from "./MiamiUpdates";
 import { VehicleCard } from "./VehicleCard";
 import { useMiami } from "./MiamiProvider";
 
+function RentalSearch() {
+  const { href, start, end, today, mode, sample } = useMiami();
+  const params = useSearchParams();
+  const tampa = !sample && params.get("city") === "tampa";
+  const preview = mode === "preview";
+  const action = (
+    <>
+      <span>
+        <Icon name="arrow" />
+      </span>
+      Find cars
+    </>
+  );
+
+  return (
+    <div className="dx-search" role="search" aria-label="Find rental cars">
+      <div className="dx-city">
+        <Icon name="pin" />
+        {sample ? (
+          "Miami, FL"
+        ) : (
+          <>
+            <select
+              aria-label="Pickup location"
+              value={tampa ? "tampa" : "miami"}
+              onChange={(event) => {
+                const city = event.currentTarget.value === "tampa" ? "tampa" : "";
+                window.history.replaceState(null, "", href(window.location.href, { city }));
+              }}
+            >
+              <option value="miami">Miami, FL</option>
+              <option value="tampa">Tampa, FL</option>
+            </select>
+            {tampa && <small id="dx-tampa-site">{preview ? "Live on Exotiq" : "On Exotiq"}</small>}
+            <Icon name="next" />
+          </>
+        )}
+      </div>
+      <DatePicker hero />
+      {tampa ? (
+        <a
+          className="dx-find"
+          href={tampaAvailability(start, end, today)}
+          aria-describedby={preview ? "dx-tampa-site dx-tampa-tab" : "dx-tampa-site"}
+          referrerPolicy="no-referrer"
+          rel="noopener noreferrer"
+          target={preview ? "_blank" : undefined}
+          onClick={() => trackHeroSearch("tampa", Boolean(start))}
+        >
+          {action}
+        </a>
+      ) : (
+        <Link
+          className="dx-find"
+          href={href("/miami")}
+          onClick={() => trackHeroSearch("miami", Boolean(start))}
+        >
+          {action}
+        </Link>
+      )}
+      {tampa && preview && (
+        <span id="dx-tampa-tab" hidden>
+          Opens in a new tab.
+        </span>
+      )}
+    </div>
+  );
+}
+
 function Hero() {
-  const { href, start } = useMiami();
   return (
     <section className="dx-hero" aria-labelledby="dx-main-title">
       <picture>
@@ -57,22 +127,7 @@ function Hero() {
         </h1>
         <p>Luxury and exotic car rentals in Miami.</p>
       </div>
-      <div className="dx-search" role="search" aria-label="Miami cars">
-        <div className="dx-city">
-          <Icon name="pin" /> Miami, FL
-        </div>
-        <DatePicker hero />
-        <Link
-          className="dx-find"
-          href={href("/miami")}
-          onClick={() => trackMiami("search_submitted", { dated: Boolean(start) })}
-        >
-          <span>
-            <Icon name="arrow" />
-          </span>
-          Find cars
-        </Link>
-      </div>
+      <RentalSearch />
     </section>
   );
 }

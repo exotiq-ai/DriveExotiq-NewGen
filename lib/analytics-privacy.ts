@@ -1,7 +1,7 @@
 /** Analytics accepts categories, never arbitrary form content or URL queries. */
 export const analyticsEvents = new Set([
   "CTA", "Signup", "Form Start", "Validation Error", "Submission Failure",
-  "Garage Selection", "Page Depth", "Film Depth", "Miami Marketplace",
+  "Garage Selection", "Page Depth", "Film Depth", "Miami Marketplace", "Tampa Marketplace",
   "Video Play", "Video Progress", "Video Complete", "Video Replay", "Video Failure",
 ]);
 

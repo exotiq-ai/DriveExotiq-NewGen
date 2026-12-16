@@ -1,5 +1,10 @@
 import { track } from "@/lib/analytics";
 
+export function trackHeroSearch(city: "miami" | "tampa", dated: boolean) {
+  if (city === "miami") return trackMiami("search_submitted", { dated });
+  track("Tampa Marketplace", { action: "search_submitted", dated: dated ? "yes" : "no" });
+}
+
 type Action =
   | "search_submitted"
   | "zero_results"

@@ -2,6 +2,12 @@
 
 Drive Exotiq Miami (`miami`) controls the catalog and the booking record, including ARK inventory. Drive handles discovery, dates, the Garage and concierge help. [The hosted booking app](https://book.exotiq.rent/miami) handles pickup times, booking requests, approval, identity and payment.
 
+## Pickup location
+
+Miami is the default. In the homepage search, selecting **Tampa, FL** and **Find cars** opens [Exotiq’s Tampa storefront](https://book.exotiq.rent/exotics-by-the-bay). That storefront supplies the fleet, calendar, rates and booking flow. Only a valid pair of `start` and `end` dates travels with the guest. Without dates, the guest can browse the full Tampa fleet. The Miami collection, Garage, concierge and email routing stay scoped to Miami.
+
+In the team preview the Tampa storefront opens in a new tab. This is a live destination. Stop at the first booking screen. Switching back to Miami on Drive retains the dates. The offline sample preview stays disconnected.
+
 ## Local concierge rehearsal
 
 With Node 22, run `npm ci` in the website directory and start `npm run dev:concierge`. Open [the Miami collection](http://127.0.0.1:4318/miami) using the exact loopback address. The walkthrough is available only on the configured local host. Drive calendar reads and email delivery stay off. **Continue to booking** on a real listing opens live Exotiq. Stop on the first screen without entering details or submitting a request.

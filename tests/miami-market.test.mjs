@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 register("./preview-loader.mjs", import.meta.url);
 
 const { validTrip, addDays, miamiToday } = await import("@/lib/miami/dates");
+const { tampaAvailability } = await import("@/lib/miami/destinations");
 const { analyticsPath, safeAnalyticsProps, setMiamiListingIds } = await import("@/lib/analytics-privacy");
 const { cleanCampaignTags } = await import("@/lib/analytics-attribution");
 const { cars } = await import("@/lib/miami/server/preview-fleet");
@@ -11,6 +12,24 @@ const { listingFor } = await import("@/lib/miami/catalog");
 const { stories } = await import("@/lib/miami/stories");
 const { buildLlmsText } = await import("@/lib/llms");
 const { all, catalogQuery, matchingCars } = await import("@/lib/miami/browse");
+
+test("Tampa searches open only the operator storefront and carry only valid trip dates", () => {
+  const today = "2026-12-16";
+  const storefront = "https://book.exotiq.rent/exotics-by-the-bay";
+  assert.equal(
+    tampaAvailability("2026-12-31", "2027-01-02", today),
+    storefront + "?start=2026-12-31&end=2027-01-02",
+  );
+  for (const [start, end] of [
+    ["", ""],
+    [today, ""],
+    ["", "2027-01-02"],
+    ["2026-12-15", today],
+    ["2027-01-01", today],
+    ["2027-01-01", "2027-01-02&car=private"],
+  ])
+    assert.equal(tampaAvailability(start, end, today), storefront);
+});
 
 test("Miami search combines makes, colors, model variants and provider years without storing free text", () => {
   const find = (query, filters = {}) => matchingCars(cars, { ...all, query, ...filters });
