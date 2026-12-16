@@ -1,5 +1,6 @@
 "use client";
 
+import { memo } from "react";
 import { FleetImage } from "./FleetImage";
 import { PickupBadge } from "./PickupBadge";
 import { TripPrice } from "./TripPrice";
@@ -34,7 +35,9 @@ export function SaveCar({ car }: { car: MiamiCar }) {
   );
 }
 
-export function VehicleCard({ car, readOnly = false }: { car: MiamiCar; readOnly?: boolean }) {
+type CardProps = { car: MiamiCar; readOnly?: boolean; priority?: boolean };
+
+export const VehicleCard = memo(function VehicleCard({ car, readOnly = false, priority }: CardProps) {
   const search = useMiami();
   const removed = isRemoved(car, search);
   const details = listingDetails(car);
@@ -46,7 +49,7 @@ export function VehicleCard({ car, readOnly = false }: { car: MiamiCar; readOnly
             <span>Find a similar car</span>
           ) : (
             <>
-              <FleetImage car={car} sizes="(max-width: 560px) 90vw, (max-width: 850px) 44vw, 30vw" />
+              <FleetImage car={car} priority={priority} sizes="(max-width: 560px) 90vw, (max-width: 850px) 44vw, 30vw" />
               {!search.sample && <PickupBadge area="Miami" pickup={car.pickup} />}
             </>
           )}
@@ -63,4 +66,4 @@ export function VehicleCard({ car, readOnly = false }: { car: MiamiCar; readOnly
       {!readOnly && (!removed || search.saved.includes(car.id)) && <SaveCar car={car} />}
     </article>
   );
-}
+});

@@ -17,11 +17,12 @@ import type { BrowseState } from "@/lib/miami/browse";
 import type { MiamiCar } from "@/lib/miami/catalog";
 import type { Market, MiamiMode } from "@/lib/miami/config";
 import { setMiamiListingIds } from "@/lib/analytics-privacy";
-import { trackMiami } from "@/lib/miami/analytics";
+import { trackDates, trackMiami } from "@/lib/miami/analytics";
 import { validTrip } from "@/lib/miami/dates";
 
 type Props = {
   cars: MiamiCar[];
+  inventory?: readonly Pick<MiamiCar, "id" | "minDays">[];
   assisted: boolean;
   sample: boolean;
   live: boolean;
@@ -101,6 +102,7 @@ export function MiamiProvider({
   paused,
   pausedMarkets = noHolds,
   cars,
+  inventory,
   assisted,
   sample,
   live,
@@ -122,7 +124,7 @@ export function MiamiProvider({
     end,
     live && path !== "/request-city" && scenario !== "unavailable" && scenario !== "timeout",
   );
-  const carIds = useMemo(() => new Set(cars.map((c) => c.id)), [cars]);
+  const carIds = useMemo(() => new Set((inventory ?? cars).map((c) => c.id)), [cars, inventory]);
   useLayoutEffect(() => setMiamiListingIds(carIds), [carIds]);
   const [saved, setSaved] = useState<string[]>([]);
   const [ready, setReady] = useState(false);
@@ -184,8 +186,13 @@ export function MiamiProvider({
       if ((a || b) && !validTrip(a, b, today)) return;
       const next = href(window.location.href, { start: a, end: b });
       window.history.replaceState(null, "", next);
+      if (a === start && b === end) return;
+      const selected = path === "/" ? params.get("city") : null;
+      if (path === "/florida" || selected === "florida") trackDates("florida", !!a);
+      else if (path === "/request-city" || selected === "other") trackDates("other", !!a);
+      else trackDates(selected === "tampa" ? "tampa" : "miami", !!a);
     },
-    [href, today],
+    [href, today, path, params, start, end],
   );
   const value = useMemo(
     () => ({
@@ -193,6 +200,7 @@ export function MiamiProvider({
       lastBrowse,
       mode,
       cars,
+      inventory,
       assisted,
       sample,
       live,
@@ -213,6 +221,7 @@ export function MiamiProvider({
     [
       mode,
       cars,
+      inventory,
       assisted,
       sample,
       live,

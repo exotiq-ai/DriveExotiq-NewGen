@@ -18,6 +18,11 @@ test('sitemap includes real public pages and stories without invented modificati
     const url = new URL(entry.url);
     assert.equal(url.origin, 'https://driveexotiq.com');
     assert.doesNotMatch(url.pathname, /^\/(?:api|admin|thank-you)(?:\/|$)/);
+    for (const image of entry.images ?? []) {
+      const asset = new URL(image);
+      assert.equal(asset.origin, url.origin);
+      assert.ok(existsSync(new URL(`../public${asset.pathname}`, import.meta.url)), image);
+    }
     assert.equal(Object.hasOwn(entry, 'lastModified'), false,
       `${url.pathname} has no recorded editorial modification date`);
     if (!url.pathname.startsWith('/blog/')) {

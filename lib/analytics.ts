@@ -31,6 +31,8 @@ export function syncAnalytics(initialWorkFinished = false) {
   return posthog.sync();
 }
 
+export const whenAnalyticsReady = posthog.whenReady;
+
 export function stopAnalytics() {
   ready = false;
   posthog.stop();

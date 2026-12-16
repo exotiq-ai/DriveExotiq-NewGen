@@ -1,13 +1,14 @@
+import { pageMetadata } from "@/lib/site-metadata";
 import { getMiamiMode, miamiExperience } from "@/lib/miami/config";
 import type { Metadata } from "next";
 import LegalLayout from "@/components/layout/LegalLayout";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   alternates: { canonical: "/terms" },
   title: "Website Terms of Service",
   description:
     "Terms for the Drive Exotiq website, applications, waitlist and partnership inquiries.",
-};
+});
 
 export default function TermsPage() {
   const mode = getMiamiMode();

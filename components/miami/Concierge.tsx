@@ -9,7 +9,7 @@ import { listingDetails, type MiamiCar } from "@/lib/miami/catalog";
 import { cityPickupOptions, validRequestedCity } from "@/lib/miami/city-request";
 import { addDays, formatDay } from "@/lib/miami/dates";
 import { isRemoved, startingRate, tripDays } from "@/lib/miami/quotes";
-import { trackMiami } from "@/lib/miami/analytics";
+import { trackInquiry, trackMiami } from "@/lib/miami/analytics";
 import { useMiami } from "./MiamiProvider";
 import { usePickup } from "@/components/miami/usePickup";
 import { VehicleCard } from "./VehicleCard";
@@ -173,8 +173,7 @@ function Request({
     if (!result) return;
     setReply({ ...result, dates });
     setView("receipt");
-    if (!result.preview && !cityRequest)
-      trackMiami("inquiry_submitted", requested ? { car_id: requested.id } : {});
+    if (!result.preview && !result.pending) trackInquiry(cityRequest, Boolean(start && end), requested?.id);
   }
 
   function handoff(similar: boolean) {

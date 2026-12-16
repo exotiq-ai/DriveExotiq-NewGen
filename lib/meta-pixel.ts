@@ -1,3 +1,4 @@
+import { analyticsPrivacyBlocked } from '@/lib/analytics-runtime';
 import { isPreview } from '@/lib/preview';
 import { getConsentPreferences } from '@/lib/cookie-consent';
 import { createMetaPixelRuntime, type PixelCommand } from '@/lib/meta-pixel-runtime';
@@ -30,7 +31,7 @@ function loadPixel(): Promise<PixelCommand> {
 const runtime = createMetaPixelRuntime(process.env.NEXT_PUBLIC_META_PIXEL_ID, () => ({
   production: process.env.NODE_ENV === 'production', preview: isPreview,
   consent: typeof window !== 'undefined' && getConsentPreferences()?.marketing === true,
-  privacySignal: typeof navigator !== 'undefined' && (navigator as Navigator & { globalPrivacyControl?: boolean }).globalPrivacyControl === true,
+  privacySignal: analyticsPrivacyBlocked(typeof navigator === 'undefined' ? undefined : navigator),
   origin: typeof window === 'undefined' ? '' : window.location.origin,
   pathname: typeof window === 'undefined' ? '/admin' : window.location.pathname,
 }), loadPixel);

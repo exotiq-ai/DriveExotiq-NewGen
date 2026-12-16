@@ -3,7 +3,7 @@
 import Link from "next/link";
 import { useLayoutEffect, useState, type MouseEvent } from "react";
 import Arrow from "@/components/ui/Arrow";
-import { trackMiami } from "@/lib/miami/analytics";
+import { trackCollection } from "@/lib/miami/analytics";
 import { supplier } from "@/lib/miami/catalog";
 import { editorialPicks } from "@/lib/miami/merchandising";
 import {
@@ -97,13 +97,12 @@ export function Collection() {
     return () => cancelAnimationFrame(frame);
   }, [range, lastBrowse, setLimit]);
 
-  function apply(next: Filters, submitted = true) {
+  function apply(next: Filters, filter?: "make" | "body" | "search" | "reset") {
     setFilters(next);
     setLimit();
-    if (!submitted || timedOut || checking || failed || !fleet.length) return;
+    if (!filter || timedOut || checking || failed || !fleet.length) return;
     const count = matchingCars(options, next).length;
-    trackMiami("search_submitted", { count, dated });
-    if (!count) trackMiami("zero_results", { count, dated });
+    trackCollection("miami", "miami", count, dated, { filter });
   }
 
   if (search.pausedMarkets.includes("miami")) {
@@ -148,7 +147,7 @@ export function Collection() {
           className={browse.search}
           onSubmit={(event) => {
             event.preventDefault();
-            apply({ ...filters, query: input.trim() });
+            apply({ ...filters, query: input.trim() }, "search");
             event.currentTarget.querySelector("input")?.blur();
           }}
         >
@@ -159,7 +158,7 @@ export function Collection() {
             autoComplete="off"
             maxLength={48}
             value={input}
-            onChange={(event) => apply({ ...filters, query: event.target.value }, false)}
+            onChange={(event) => apply({ ...filters, query: event.target.value })}
           />
           <button type="submit" aria-label="Search">
             <svg
@@ -204,7 +203,7 @@ export function Collection() {
           Make
           <select
             value={filters.make}
-            onChange={(event) => apply({ ...filters, query: input.trim(), make: event.target.value })}
+            onChange={(event) => apply({ ...filters, query: input.trim(), make: event.target.value }, "make")}
           >
             <option value="">All makes</option>
             {makes.map((make) => (
@@ -216,7 +215,7 @@ export function Collection() {
           Body style
           <select
             value={filters.body}
-            onChange={(event) => apply({ ...filters, query: input.trim(), body: event.target.value })}
+            onChange={(event) => apply({ ...filters, query: input.trim(), body: event.target.value }, "body")}
           >
             <option value="">All styles</option>
             {types.map((type) => (
@@ -232,6 +231,7 @@ export function Collection() {
               onChange={(event) => {
                 setSort(event.target.value);
                 setLimit();
+                trackCollection("miami", "miami", results.length, dated, { sort: event.target.value });
               }}
             >
               <option value="">Our picks</option>
@@ -275,7 +275,7 @@ export function Collection() {
       {active.length > 0 && (
         <div className={styles.reset}>
           <span>{active.join(" · ")}</span>
-          <button type="button" className="dx-textlink" onClick={() => apply({ ...all, query: input })}>
+          <button type="button" className="dx-textlink" onClick={() => apply({ ...all, query: input }, "reset")}>
             Clear filters
           </button>
         </div>
@@ -289,8 +289,12 @@ export function Collection() {
             setLimit={setLimit}
             onClickCapture={remember}
           >
-            {visible.map((car) => (
-              <VehicleCard key={car.id} car={car} />
+            {visible.map((car, index) => (
+              <VehicleCard
+                key={car.id}
+                car={car}
+                priority={index === 0 && !input && !filters.make && !filters.body && !sort}
+              />
             ))}
           </InventoryGrid>
           <aside className={styles.followup}>

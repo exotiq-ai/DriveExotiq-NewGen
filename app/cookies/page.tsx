@@ -1,13 +1,14 @@
+import { pageMetadata } from "@/lib/site-metadata";
 import type { Metadata } from "next";
 import LegalLayout from "@/components/layout/LegalLayout";
 import { getMiamiMode } from "@/lib/miami/config";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   alternates: { canonical: "/cookies" },
   title: "Cookie Policy",
   description:
     "How Drive Exotiq uses cookies, browser storage and consented analytics, and how to manage your choices.",
-};
+});
 
 export default function CookiesPage() {
   const miami = getMiamiMode() !== "off";

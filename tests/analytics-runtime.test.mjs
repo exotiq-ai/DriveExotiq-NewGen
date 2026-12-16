@@ -13,7 +13,7 @@ function fixture(selected = config) {
   let loads = 0;
   const sdk = {
     init(key, settings) { calls.push(['init', key]); options = settings; return sdk; },
-    capture(event, props) { const result = options.before_send({ event, properties: props }); if (result) calls.push(['event', result]); },
+    capture(event, props, transport) { const result = options.before_send({ event, properties: props }); if (result) calls.push(['event', result, transport]); },
     set_config(settings) { calls.push(['config', settings]); },
     opt_in_capturing() { calls.push(['in']); },
     opt_out_capturing() { calls.push(['out']); },
@@ -123,7 +123,10 @@ test('revocation during async import never initializes the SDK', async () => {
 
 test('SDK event boundary strips contact data, query strings and unknown properties', async () => {
   const f = fixture(); f.state.consent = true; await f.runtime.sync();
-  const clean = f.options().before_send({ event: 'Signup', properties: {
+  const clean = f.options().before_send({ event: 'Signup',
+    $set: { email: 'person@example.com' }, $set_once: { notes: 'private' }, $unset: ['private'],
+    properties: {
+    '$viewport_private': 123, $viewport_width: 1440,
     form: 'apply', status: 'stored', email: 'person@example.com', phone: '5551234567', intro: 'private',
     $current_url: 'https://driveexotiq.com/apply?email=person@example.com#secret',
     $referrer: 'https://example.com/?email=person@example.com',
@@ -131,6 +134,11 @@ test('SDK event boundary strips contact data, query strings and unknown properti
   } });
   assert.equal(clean.properties.$current_url, 'https://driveexotiq.com/apply');
   assert.equal(clean.properties.form, 'apply');
+  assert.equal(clean.properties.$viewport_width, 1440);
+  assert.equal(clean.properties.$viewport_private, undefined);
+  assert.equal(clean.$set, undefined);
+  assert.equal(clean.$set_once, undefined);
+  assert.equal(clean.$unset, undefined);
   assert.equal(JSON.stringify(clean).includes('person@example.com'), false);
   assert.equal(JSON.stringify(clean).includes('5551234567'), false);
 });
@@ -149,6 +157,17 @@ test('distinct detail routes count separately without sending their sensitive pa
   const views = f.calls.filter(c => c[0] === 'event' && c[1].event === '$pageview');
   assert.equal(views.length, 2);
   assert.equal(views[1][1].properties.$pathname, '/journal/detail');
+});
+
+test('public page categories remain stable through repeated SDK sanitization', async () => {
+  const { analyticsPath } = await import('../lib/analytics-privacy.ts');
+  for (const [input, expected] of [
+    ['/sms?phone=private', '/sms'], ['/dmca#private', '/dmca'],
+    ['/miami/journal/private', '/miami/journal'], ['/miami/private', '/miami/detail'],
+    ['/florida?search=private', '/florida'], ['/unknown/private', '/other'],
+  ]) {
+    assert.equal(analyticsPath(analyticsPath(input)), expected);
+  }
 });
 
 test('pageleave retains the preceding safe URL', async () => {
@@ -208,4 +227,102 @@ test('sanitizer retains the configured ingestion token and disables person proce
   for (const key of knownUnsafeEditableEventProperty) {
     if (key === 'token') assert.ok(result.properties[key], 'actual SDK drops captures without token');
   }
+});
+
+test('consented entry labels survive fast navigation before SDK load, with a single entry per active period', async () => {
+  const f = fixture();
+  Object.assign(f.state, {
+    ready: false, consent: true, pathname: '/miami/customer@example.test',
+    search: '?utm_source=instagram&utm_medium=paid_social&utm_campaign=miami_launch&utm_content=reel&gclid=secret',
+    referrer: 'https://l.instagram.com/customer@example.test?private=value',
+  });
+  await f.runtime.sync();
+  assert.equal(f.loads(), 0);
+  Object.assign(f.state, { ready: true, pathname: '/florida', search: '' });
+  await f.runtime.sync();
+  f.state.pathname = '/miami/garage';
+  await f.runtime.sync();
+  f.runtime.capture('Florida Marketplace', {
+    action: 'booking_handoff', placement: 'florida-card', market: 'tampa', outbound_market: 'tampa',
+    utm_source: 'spoofed', entry_page: 'private', referring_domain: 'private', is_entry: 'yes',
+  });
+  const captures = f.calls.filter(c => c[0] === 'event');
+  assert.equal(captures.length, 3);
+  assert.equal(captures[0][1].properties.is_entry, 'yes');
+  assert.equal(captures.filter(c => c[1].properties.is_entry === 'yes').length, 1);
+  for (const [, event] of captures) {
+    const p = event.properties;
+    assert.equal(p.acquisition_channel, 'paid');
+    assert.equal(p.referring_domain, 'instagram.com');
+    assert.equal(p.entry_page, '/miami/detail');
+    assert.equal(p.utm_source, 'instagram');
+    assert.equal(p.utm_campaign, 'miami_launch');
+    assert.equal(p.utm_content, 'reel');
+    assert.doesNotMatch(JSON.stringify(event), /customer|secret|private|spoofed/);
+  }
+  assert.equal(captures[0][2], undefined);
+  assert.deepEqual(captures[2][2], { send_instantly: true });
+  f.state.consent = false;
+  await f.runtime.sync();
+  Object.assign(f.state, { consent: true, pathname: '/', referrer: '' });
+  await f.runtime.sync();
+  const last = f.calls.findLast(c => c[0] === 'event')[1].properties;
+  assert.equal(last.is_entry, 'yes');
+  assert.equal(last.entry_page, '/');
+  assert.equal(last.utm_source, undefined);
+});
+
+test('classify only known referring domains and approved campaign labels, with AI distinct from organic search', async () => {
+  for (const [referrer, search, channel, domain] of [
+    ['https://www.google.com/search?q=secret', '', 'search', 'google.com'],
+    ['https://gemini.google.com/app/secret', '', 'ai', 'gemini.google.com'],
+    ['https://chatgpt.com/c/secret', '?utm_medium=referral', 'ai', 'chatgpt.com'],
+    ['', '?utm_source=chatgpt.com', 'ai', 'direct'],
+    ['https://www.perplexity.ai/search/secret', '', 'ai', 'perplexity.ai'],
+    ['https://claude.ai/chat/secret', '', 'ai', 'claude.ai'],
+    ['https://m.facebook.com/secret', '', 'social', 'facebook.com'],
+    ['https://book.exotiq.rent/secret', '', 'referral', 'exotiq.rent'],
+    ['https://www.driveexotiq.com/secret', '', 'internal', 'internal'],
+    ['https://google.com.secret.example/', '', 'referral', 'other'],
+    ['https://secret.example/', '?utm_medium=email&utm_medium=paid', 'referral', 'other'],
+    ['', '?utm_medium=paid_search', 'paid', 'direct'],
+    ['', '', 'direct', 'direct'],
+  ]) {
+    const f = fixture();
+    Object.assign(f.state, { referrer, search, consent: true });
+    await f.runtime.sync();
+    const props = f.calls.find(c => c[0] === 'event')[1].properties;
+    assert.equal(props.acquisition_channel, channel, referrer);
+    assert.equal(props.referring_domain, domain, referrer);
+    assert.doesNotMatch(JSON.stringify(props), /secret/);
+  }
+});
+
+test('record only mounted views after consent and pageview; never replay unmounted views or previous clicks', async () => {
+  const f = fixture();
+  f.state.pathname = '/florida';
+  const observe = market => f.runtime.whenReady(() => f.runtime.capture('Florida Marketplace', {
+    action: 'car_view', market, placement: 'florida-card', dated: 'yes', query: 'private',
+  }));
+  const removed = observe('miami');
+  f.runtime.capture('Florida Marketplace', { action: 'booking_handoff' });
+  await f.runtime.sync();
+  assert.equal(f.calls.length, 0);
+  f.state.consent = true;
+  const loading = f.runtime.sync();
+  removed();
+  observe('tampa');
+  await loading;
+  await f.runtime.sync();
+  const views = () => f.calls.filter(c => c[0] === 'event').map(c => c[1]);
+  assert.deepEqual(views().map(e => e.event), ['$pageview', 'Florida Marketplace']);
+  assert.equal(views()[1].properties.action, 'car_view');
+  assert.equal(views()[1].properties.market, 'tampa');
+  assert.equal(views()[1].properties.query, undefined);
+  observe('miami');
+  assert.equal(views().length, 3);
+  f.state.privacySignal = true;
+  observe('tampa')();
+  await f.runtime.sync();
+  assert.equal(views().length, 3);
 });

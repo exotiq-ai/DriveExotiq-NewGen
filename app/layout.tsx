@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { jsonLd } from "@/lib/site-metadata";
 import localFont from "next/font/local";
 import "./globals.css";
 import "./styles/site.css";
@@ -35,7 +36,8 @@ const serif = localFont({
   ],
   variable: "--font-serif",
   display: "swap",
-  preload: true,
+  // Only pages with editorial accents need the serif faces.
+  preload: false,
 });
 
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL || "https://driveexotiq.com";
@@ -49,20 +51,6 @@ export const metadata: Metadata = {
   description:
     miami ? "Discover Miami luxury and exotic rental cars, local stories and sunrise drives with Drive Exotiq."
       : "Good cars. Better company. Discover sunrise drives, stories from the road, and the next chapter of the exotiq.rent exotic-car marketplace.",
-  keywords: [
-    "exotic cars",
-    "supercar community",
-    "Cars and Coffee",
-    "exotic car rental",
-    "exotic car tour",
-    "Denver",
-    "Dallas",
-    "Austin",
-    "Houston",
-    "Atlanta",
-    "Miami",
-    "exotiq.rent",
-  ],
   authors: [{ name: "Drive Exotiq" }],
   // No global canonical: it told search engines every page without its own
   // override (all five legal pages) was a duplicate of the homepage (QA P1
@@ -127,11 +115,8 @@ export const metadata: Metadata = {
   },
 };
 
-// Site-wide Organization entity (JSON-LD). description = the verbatim AEO
-// anchor. sameAs carries only handles the repo already declares (@driveexotiq
-// in the Twitter card metadata above) — add socials here as Gregory supplies
-// them; never ship an empty array.
 const ORG_JSON_LD = {
+  "@id": `${SITE_URL}/#organization`,
   "@context": "https://schema.org",
   "@type": "Organization",
   name: "Drive Exotiq",
@@ -140,12 +125,23 @@ const ORG_JSON_LD = {
   description:
     miami ? "Drive Exotiq helps guests find luxury and exotic car rentals in Miami and brings drivers together for local events."
       : "Drive Exotiq is the community front door to the upcoming exotiq.rent exotic-car marketplace.",
+  ...(miami && { contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: "help@driveexotiq.com" } }),
   parentOrganization: { "@type": "Organization", name: "Exotiq Inc." },
   sameAs: [
     "https://x.com/driveexotiq",
     "https://www.instagram.com/driveexotiq",
     "https://www.youtube.com/@driveexotiq",
   ],
+};
+
+const WEBSITE_JSON_LD = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "@id": `${SITE_URL}/#website`,
+  url: SITE_URL,
+  name: "Drive Exotiq",
+  inLanguage: "en-US",
+  publisher: { "@id": ORG_JSON_LD["@id"] },
 };
 
 export default function RootLayout({
@@ -161,7 +157,7 @@ export default function RootLayout({
       <body className="font-sans bg-canvas text-ink antialiased">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(ORG_JSON_LD) }}
+          dangerouslySetInnerHTML={{ __html: jsonLd([ORG_JSON_LD, WEBSITE_JSON_LD]) }}
         />
         <CloudflareAnalytics />
         <AnalyticsListener />

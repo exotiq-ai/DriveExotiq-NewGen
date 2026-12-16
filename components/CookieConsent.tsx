@@ -52,7 +52,8 @@ export default function CookieConsent({ miami = false }: { miami?: boolean }) {
   const [marketing, setMarketing] = useState(false);
   const pathname = usePathname();
   const isMobile = useIsMobile();
-  // The film is the home page — hold the consent bar until scroll intent there.
+  // Guests can search from the marketplace hero without scrolling. Offer
+  // the choice there after initial render, before an internal navigation.
   const onFilm = pathname === "/";
   // Slim film bar: mobile viewports on the film only. Desktop film and every
   // other page keep the exact legacy card.
@@ -60,7 +61,7 @@ export default function CookieConsent({ miami = false }: { miami?: boolean }) {
 
   useEffect(() => {
     if (!shouldPromptConsent(isPreview, analyticsEnabled, hasConsented())) return;
-    if (!onFilm) {
+    if (!onFilm || miami) {
       const timer = setTimeout(() => setVisible(true), 1200);
       return () => clearTimeout(timer);
     }
@@ -80,7 +81,7 @@ export default function CookieConsent({ miami = false }: { miami?: boolean }) {
     };
     window.addEventListener("scroll", onScroll, { passive: true });
     return () => window.removeEventListener("scroll", onScroll);
-  }, [onFilm]);
+  }, [onFilm, miami]);
 
   useEffect(() => {
     const handleReopen = () => {
@@ -139,11 +140,7 @@ export default function CookieConsent({ miami = false }: { miami?: boolean }) {
     </button>
   );
 
-  // Preferences panel — one markup for both presentations (identical consent
-  // controls). The slim film bar adds Reject all here: the bar itself only has
-  // room for Accept + Manage, and dropping one-tap reject entirely would
-  // change consent parity, not just presentation. Slim opens upward, so the
-  // hairline sits under the panel instead of over it.
+  // Both layouts offer immediate accept, reject and preference controls.
   const preferences = expanded && (
     <div
       className={`space-y-4 px-5 py-4 ${slim ? "border-b" : "border-t"} border-line`}
@@ -197,14 +194,6 @@ export default function CookieConsent({ miami = false }: { miami?: boolean }) {
       </div>
 
       <div className="flex justify-end gap-2 pt-1">
-        {slim && (
-          <button
-            onClick={handleRejectAll}
-            className="rounded-sm border border-line-2 px-4 py-1.5 text-xs text-ink-2 transition-colors hover:border-ink-3 hover:text-ink"
-          >
-            Reject all
-          </button>
-        )}
         <button
           onClick={handleSavePreferences}
           className="rounded-sm border border-line-2 px-4 py-1.5 text-xs font-semibold text-ink transition-colors hover:border-ink-3"
@@ -216,9 +205,6 @@ export default function CookieConsent({ miami = false }: { miami?: boolean }) {
   );
 
   if (slim) {
-    // The film's mobile bar: one line, one short sentence (it doubles as the
-    // /cookies disclosure link), compact Manage + Accept. ~58px tall — the
-    // film keeps its bottom quarter.
     return (
       <div
         role="dialog"
@@ -226,24 +212,30 @@ export default function CookieConsent({ miami = false }: { miami?: boolean }) {
         className="fixed bottom-0 left-0 right-0 z-[9999] animate-slide-up"
       >
         <div className="mx-auto max-w-2xl px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          <div className="overflow-hidden rounded-sm border border-line bg-surface">
+          <div className="max-h-[85dvh] overflow-y-auto rounded-sm border border-line bg-surface">
             {preferences}
-            <div className="flex items-center gap-2 px-3 py-2">
+            <div className="flex items-center gap-1.5 px-2 py-1.5">
               <Link
                 href="/cookies"
-                className="min-w-0 flex-1 truncate text-xs text-ink-2 underline decoration-line-2 underline-offset-2 transition-colors hover:decoration-ink-3"
+                className="min-w-0 flex-1 text-xs text-ink-2 underline decoration-line-2 underline-offset-2 transition-colors hover:decoration-ink-3"
               >
-                Analytics & marketing cookies.
+                Analytics & ad cookies
               </Link>
               <button
                 onClick={() => setExpanded(!expanded)}
-                className="min-h-[40px] flex-shrink-0 rounded-sm border border-line-2 px-3 text-xs text-ink-2 transition-colors hover:border-ink-3 hover:text-ink"
+                className="min-h-[42px] flex-shrink-0 rounded-sm border border-line-2 px-2 text-xs text-ink-2 transition-colors hover:border-ink-3 hover:text-ink"
               >
                 Manage
               </button>
               <button
+                onClick={handleRejectAll}
+                className="min-h-[42px] flex-shrink-0 rounded-sm border border-line-2 px-2 text-xs text-ink-2"
+              >
+                Reject all
+              </button>
+              <button
                 onClick={handleAcceptAll}
-                className="min-h-[40px] flex-shrink-0 rounded-sm bg-gulf px-4 text-xs font-semibold text-on-gulf transition-colors hover:bg-gulf-2"
+                className="min-h-[42px] flex-shrink-0 rounded-sm bg-gulf px-2 text-xs font-semibold text-on-gulf transition-colors hover:bg-gulf-2"
               >
                 Accept all
               </button>
@@ -261,7 +253,7 @@ export default function CookieConsent({ miami = false }: { miami?: boolean }) {
       className="fixed bottom-0 left-0 right-0 z-[9999] animate-slide-up"
     >
       <div className="mx-auto max-w-2xl p-4 pb-[max(1rem,env(safe-area-inset-bottom))]">
-        <div className="overflow-hidden rounded-sm border border-line bg-surface">
+        <div className="max-h-[85dvh] overflow-y-auto rounded-sm border border-line bg-surface">
           <div className="flex flex-col items-start gap-3 px-5 py-4 sm:flex-row sm:items-center">
             <p className="flex-1 text-sm leading-relaxed text-ink-2">
               We use cookies for analytics and marketing.{" "}
@@ -269,7 +261,7 @@ export default function CookieConsent({ miami = false }: { miami?: boolean }) {
                 href="/cookies"
                 className="text-ink underline decoration-line-2 underline-offset-2 transition-colors hover:decoration-ink-3"
               >
-                Learn more
+                Cookie policy
               </Link>
             </p>
             <div className="flex w-full flex-shrink-0 items-center gap-2 sm:w-auto">

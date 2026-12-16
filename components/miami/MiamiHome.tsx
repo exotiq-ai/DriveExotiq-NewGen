@@ -4,6 +4,7 @@ import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import HomeLoop from "@/components/home/HomeLoop";
+import { heroLandscape, heroPortrait } from "@/lib/media";
 import { trackHeroSearch } from "@/lib/miami/analytics";
 import { searchDestination } from "@/lib/miami/destinations";
 import { handoffLink } from "@/lib/miami/handoff";
@@ -101,15 +102,16 @@ function Hero() {
   return (
     <section className="dx-hero" aria-labelledby="dx-main-title">
       <picture>
+        <source media="(max-width: 767px)" srcSet={heroPortrait} type="image/avif" />
         <source
           media="(max-width: 767px)"
-          srcSet="/media/v3/hero-portrait-540.avif 540w, /media/v3/hero-portrait-720.avif 720w, /media/v3/hero-portrait-1080.avif 1080w"
-          type="image/avif"
+          srcSet="/media/v3/hero-portrait-540.webp 540w, /media/v3/hero-portrait-720.webp 720w, /media/v3/hero-portrait-1080.webp 1080w"
+          type="image/webp"
         />
-        <source media="(max-width: 767px)" srcSet="/media/v3/hero-portrait-720.webp" />
+        <source srcSet={heroLandscape} type="image/avif" />
         <source
-          srcSet="/media/v3/hero-landscape-960.avif 960w, /media/v3/hero-landscape-1440.avif 1440w, /media/v3/hero-landscape-1920.avif 1920w, /media/v3/hero-landscape-2560.avif 2560w"
-          type="image/avif"
+          srcSet="/media/v3/hero-landscape-960.webp 960w, /media/v3/hero-landscape-1440.webp 1440w, /media/v3/hero-landscape-1920.webp 1920w, /media/v3/hero-landscape-2560.webp 2560w"
+          type="image/webp"
         />
         {/* Keep the film's native portrait and landscape framing on the first paint. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}

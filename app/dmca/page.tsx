@@ -1,12 +1,13 @@
+import { pageMetadata } from "@/lib/site-metadata";
 import type { Metadata } from "next";
 import LegalLayout from "@/components/layout/LegalLayout";
 
-export const metadata: Metadata = {
+export const metadata: Metadata = pageMetadata({
   alternates: { canonical: "/dmca" },
   title: "DMCA & Copyright Policy",
   description:
     "Digital Millennium Copyright Act notice and takedown procedures.",
-};
+});
 
 export default function DmcaPage() {
   return (

@@ -19,6 +19,9 @@ const nextConfig = {
     formats: ["image/webp"],
     deviceSizes: [640, 750, 828, 1080, 1200, 1920, 2048, 3840],
   },
+  // Some crawlers and link unfurlers stop at </head>. Keep canonical,
+  // description and sharing metadata there on dynamic pages as well.
+  htmlLimitedBots: /.*/,
   compress: true,
   poweredByHeader: false,
   // Optimize fonts

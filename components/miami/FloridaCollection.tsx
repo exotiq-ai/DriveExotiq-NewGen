@@ -1,7 +1,9 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { setTampaListingIds } from "@/lib/analytics-privacy";
+import { trackCollection, useCarView } from "@/lib/miami/analytics";
 import { all, carFilter, dailyOrder } from "@/lib/miami/browse";
 import { listingDetails } from "@/lib/miami/catalog";
 import { formatDay } from "@/lib/miami/dates";
@@ -20,6 +22,7 @@ import f from "./Florida.module.css";
 import browse from "./Browse.module.css";
 
 const cities = ["All Florida", "Miami", "Tampa"] as const;
+const markets = { "All Florida": "florida", Miami: "miami", Tampa: "tampa" } as const;
 const keyFor = ({ city, car }: FloridaListing) => city + "/" + car.slug;
 
 function PickupReview({ listing, close }: { listing: FloridaListing; close: () => void }) {
@@ -27,7 +30,8 @@ function PickupReview({ listing, close }: { listing: FloridaListing; close: () =
   const search = useMiami();
   const { car, city } = listing;
   const { href, mode, start, end } = search;
-  const location = usePickup(city === "Miami" ? "miami" : "tampa", car);
+  useCarView(markets[city], "florida-card", car.id, Boolean(start && end));
+  const location = usePickup(markets[city], car);
   const pickup = location?.pickup;
   const destination = location && !location.missing ? floridaBooking(listing, search) : null;
   const preview = mode === "preview";
@@ -120,6 +124,10 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
   const tampaPaused = pausedMarkets.includes("tampa");
   const miamiFailed = !miamiPaused && !cars.length;
   const tampaFailed = !tampaPaused && !tampa.length;
+  useLayoutEffect(() => {
+    setTampaListingIds(new Set(tampa.map((car) => car.id)));
+    return () => setTampaListingIds(new Set());
+  }, [tampa]);
   const [filter, setFilter] = useState<(typeof cities)[number]>("All Florida");
   const [query, setQuery] = useState("");
   const [sort, setSort] = useState("");
@@ -131,6 +139,10 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
   if (sort) results.sort((a, b) => dailyOrder(a.car, b.car, sort));
   const choice = selected && results.find((listing) => keyFor(listing) === selected);
   const request = href("/request-city");
+  const countFor = (city: (typeof cities)[number]) =>
+    city === "All Florida" ? fleet.length : fleet.filter((item) => item.city === city).length;
+  const dated = Boolean(start && end);
+  const ready = !miamiFailed && !tampaFailed && (!dated || !["loading", "error"].includes(search.availability));
   if (miamiPaused && tampaPaused) {
     return (
       <section className={`dx-wrap ${s.page}`}>
@@ -185,12 +197,11 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
               onClick={() => {
                 setFilter(city);
                 setLimit();
+                if (ready && filter !== city)
+                  trackCollection("florida", markets[city], countFor(city), dated, { filter: "city" });
               }}
             >
-              {city}{" "}
-              <span>
-                {city === "All Florida" ? fleet.length : fleet.filter((item) => item.city === city).length}
-              </span>
+              {city} <span>{countFor(city)}</span>
             </button>
           ))}
         </div>
@@ -204,6 +215,10 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
             value={query}
             maxLength={48}
             autoComplete="off"
+            onKeyDown={(e) => {
+              if (ready && e.key === "Enter" && !e.repeat && !e.nativeEvent.isComposing)
+                trackCollection("florida", markets[filter], results.length, dated, { filter: "search" });
+            }}
             onChange={(e) => {
               setQuery(e.target.value);
               setLimit();
@@ -233,6 +248,7 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
               onChange={(e) => {
                 setSort(e.target.value);
                 setLimit();
+                trackCollection("florida", markets[filter], results.length, dated, { sort: e.target.value });
               }}
             >
               <option value="">Our picks</option>
@@ -269,7 +285,7 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
         setLimit={setLimit}
         paused={!!choice}
       >
-        {results.slice(0, limit).map((item) => {
+        {results.slice(0, limit).map((item, index) => {
           const { city, car } = item;
           const details = listingDetails(car);
           return (
@@ -281,7 +297,11 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
                 onClick={() => setSelected(keyFor(item))}
               >
                 <span className={s.cover}>
-                  <FleetImage car={car} sizes="(max-width: 560px) 90vw, (max-width: 850px) 44vw, 30vw" />
+                  <FleetImage
+                    car={car}
+                    priority={index === 0 && !query && !sort && filter === "All Florida"}
+                    sizes="(max-width: 560px) 90vw, (max-width: 850px) 44vw, 30vw"
+                  />
                   <PickupBadge area={city} pickup={car.pickup} />
                 </span>
                 <span className={s.name}>

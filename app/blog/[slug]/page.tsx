@@ -1,3 +1,5 @@
+import { jsonLd } from "@/lib/site-metadata";
+import { ART } from "@/lib/blog-art";
 import "@/app/styles/pages.css";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -9,25 +11,6 @@ import ReadingRail from "@/components/blog/ReadingRail";
 import { getAllPosts, getPostBySlug } from "@/lib/blog";
 
 const SITE = process.env.NEXT_PUBLIC_SITE_URL || "https://driveexotiq.com";
-const ART: Record<string, { src: string; alt: string; caption: string }> = {
-  "the-car-sleeper-thesis": {
-    src: "/media/s8-desert-vista.webp",
-    alt: "The Audi S8 at a golden-hour desert overlook",
-    caption: "The Audi S8. / Tortilla Flats, from the Drive Exotiq archive.",
-  },
-  "tour-denver": {
-    src: "/media/s8-alpine-drive.webp",
-    alt: "An Audi S8 on a winding alpine road in Colorado",
-    caption:
-      "A reason to leave the city early. / Colorado, from the Drive Exotiq archive.",
-  },
-  "tour-miami": {
-    src: "/media/r8-rain-detail.webp",
-    alt: "A close look at the rain-beaded hood of an Audi R8",
-    caption:
-      "An eye for the details. / Audi R8 photographed in Telluride, from the Drive Exotiq archive.",
-  },
-};
 export function generateStaticParams() {
   return getAllPosts().map((post) => ({ slug: post.slug }));
 }
@@ -49,15 +32,17 @@ export async function generateMetadata({
       description: post.dek || undefined,
       url: `/blog/${post.slug}`,
       type: "article",
+      siteName: "Drive Exotiq",
+      publishedTime: post.date || undefined,
       images: [
-        { url: art?.src || "/og-image.jpg", alt: art?.alt || "Drive Exotiq" },
+        { url: art?.src || "/media/v2/hero-og.jpg", alt: art?.alt || "Drive Exotiq" },
       ],
     },
     twitter: {
       card: "summary_large_image",
       title: post.title,
       description: post.dek || undefined,
-      images: [art?.src || "/og-image.jpg"],
+      images: [art?.src || "/media/v2/hero-og.jpg"],
     },
   };
 }
@@ -70,13 +55,16 @@ export default async function StoryPage({
   const post = getPostBySlug(slug);
   if (!post) notFound();
   const art = ART[post.slug];
-  const jsonLd = {
+  const article = {
     "@context": "https://schema.org",
     "@type": "BlogPosting",
+    "@id": `${SITE}/blog/${post.slug}#article`,
+    isPartOf: { "@id": `${SITE}/#website` },
+    inLanguage: "en-US",
     headline: post.title,
     description: post.dek || undefined,
     author: { "@type": "Organization", name: post.author },
-    publisher: { "@type": "Organization", name: "Drive Exotiq" },
+    publisher: { "@id": `${SITE}/#organization` },
     ...(post.date ? { datePublished: post.date } : {}),
     mainEntityOfPage: {
       "@type": "WebPage",
@@ -101,7 +89,15 @@ export default async function StoryPage({
       <main id="main-content" className="ed-page">
         <script
           type="application/ld+json"
-          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+          dangerouslySetInnerHTML={{ __html: jsonLd([article, {
+            "@context": "https://schema.org",
+            "@type": "BreadcrumbList",
+            itemListElement: [
+              { "@type": "ListItem", position: 1, name: "Drive Exotiq", item: SITE },
+              { "@type": "ListItem", position: 2, name: "The Journal", item: SITE + "/blog" },
+              { "@type": "ListItem", position: 3, name: post.title, item: article.mainEntityOfPage["@id"] },
+            ],
+          }]) }}
         />
         <article>
           <header className="ed-wrap ed-article-head">

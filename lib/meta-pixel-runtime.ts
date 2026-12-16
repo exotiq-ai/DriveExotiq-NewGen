@@ -14,7 +14,7 @@ export function createMetaPixelRuntime(id: string | undefined, state: () => Stat
     let path: string;
     try { path = decodeURIComponent(s.pathname); } catch { return false; }
     return Boolean(id && /^\d{10,20}$/.test(id) && s.production && !s.preview && s.consent && !s.privacySignal &&
-      ['https://driveexotiq.com', 'https://www.driveexotiq.com'].includes(s.origin) && !/^\/(admin|api|miami\/(garage|concierge))(\/|$)/i.test(path));
+      ['https://driveexotiq.com', 'https://www.driveexotiq.com'].includes(s.origin) && !/^\/(admin|api|request-city|thank-you|miami\/(garage|concierge))(\/|$)/i.test(path));
   };
   const stop = () => {
     if (active) pixel?.('consent', 'revoke');

@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/site-metadata";
 import type { Metadata } from "next";
 import Image from "next/image";
 import { redirect } from "next/navigation";
@@ -9,14 +10,14 @@ import { getMiamiMode } from "@/lib/miami/config";
 import { miamiDestination } from "@/lib/miami/legacy";
 
 export const dynamic = "force-dynamic";
-export const metadata: Metadata = {
-  title: "Get on the list",
+export const metadata: Metadata = pageMetadata({
+  title: "Join the driving community",
   description:
     getMiamiMode() === "off"
       ? "Find your people. Join the list for Drive Exotiq sunrise drives and the upcoming exotiq.rent marketplace."
       : "Join the Drive Exotiq community for sunrise drives, Cars & Coffee and Miami rental updates.",
   alternates: { canonical: "/apply" },
-};
+}, "/media/s8-alpine-drive.webp");
 
 export default async function ApplyPage({
   searchParams,

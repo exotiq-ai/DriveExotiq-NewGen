@@ -8,9 +8,13 @@ export const analyticsEvents = new Set([
 const values: Record<string, Set<string>> = {
   video: new Set(["hero", "road", "pair", "film"]),
   action: new Set(["watch-film", "community", "instagram", "youtube",
-    "search_submitted", "zero_results", "car_view", "car_saved", "car_removed",
+    "search_submitted", "zero_results", "car_view", "car_saved", "car_removed", "dates_changed", "sort_changed",
     "inquiry_submitted", "shortlist_sent", "shortlist_shared", "rari_handoff", "booking_handoff", "story_opened"]),
-  car_id: new Set<string>(),
+  market: new Set(["miami", "tampa", "florida", "other"]),
+  placement: new Set(["miami-detail", "florida-card", "tampa-hero", "miami-hero", "florida-hero", "other-hero",
+    "miami-collection", "florida-collection", "miami-concierge", "request-city"]),
+  filter: new Set(["make", "body", "city", "search", "reset"]),
+  sort: new Set(["lowest", "highest", "featured"]),
   dated: new Set(["yes", "no"]),
   outbound_campaign: new Set(["miami", "florida", "tampa"]),
   outbound_content: new Set(["detail", "card", "hero"]),
@@ -23,18 +27,23 @@ const values: Record<string, Set<string>> = {
   car: new Set(["mclaren", "ferrari", "porsche", "audi", "720s", "458", "gt3-rs", "s8", "r8"]),
 };
 
-// Populate this only from the verified storefront catalog, never from a URL or search input.
+// Only catalogs populate these sets. The same slug can belong to two different fleets.
+const listings = { miami: new Set<string>(), tampa: new Set<string>() };
 export function setMiamiListingIds(ids: ReadonlySet<string>) {
-  values.car_id = new Set(ids);
+  listings.miami = new Set(ids);
+}
+
+export function setTampaListingIds(ids: ReadonlySet<string>) {
+  listings.tampa = new Set(ids);
 }
 
 export function analyticsPath(raw: string) {
   const path = raw.split(/[?#]/, 1)[0];
   if (path === "/") return path;
-  if (path === "/florida" || path === "/request-city") return path;
+  if (["/florida", "/request-city", "/dmca", "/sms"].includes(path)) return path;
   const root = path.split("/")[1];
   if (root === "miami") {
-    if (["/miami", "/miami/garage", "/miami/concierge"].includes(path)) return path;
+    if (["/miami", "/miami/garage", "/miami/concierge", "/miami/journal"].includes(path)) return path;
     return path.startsWith("/miami/journal/") ? "/miami/journal" : "/miami/detail";
   }
   if (!["apply", "sponsor", "marketplace", "tour", "drives", "journal", "blog", "thank-you", "privacy", "terms", "cookies", "contact", "about"].includes(root)) return "/other";
@@ -51,7 +60,12 @@ export function safeAnalyticsProps(props: Record<string, unknown> = {}) {
     if (key === "depth" && typeof value === "number" && [25, 50, 75, 100].includes(value)) safe[key] = value;
     else if (key === "count" && typeof value === "number" && Number.isInteger(value) && value >= 0 && value <= 1000) safe.count = value;
     else if (key === "href" && typeof value === "string" && value.startsWith("/") && !value.startsWith("//")) safe.href = analyticsPath(value);
-    else if (typeof value === "string" && values[key]?.has(value)) safe[key] = value;
+    else if (key === "car_id" && typeof value === "string") {
+      const market = props.market ?? props.outbound_market ?? "miami";
+      if ((market === "miami" || market === "tampa") &&
+        (props.outbound_market === undefined || props.outbound_market === market) &&
+        listings[market].has(value)) safe.car_id = value;
+    } else if (typeof value === "string" && Object.hasOwn(values, key) && values[key].has(value)) safe[key] = value;
   }
   return safe;
 }

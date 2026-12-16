@@ -1,3 +1,4 @@
+import { analyticsPrivacyBlocked } from '@/lib/analytics-runtime';
 import { isPreview } from '@/lib/preview';
 import { getConsentPreferences } from '@/lib/cookie-consent';
 import { createGa4Runtime, type GoogleCommand } from '@/lib/ga4-runtime';
@@ -23,7 +24,7 @@ function load(): Promise<GoogleCommand> {
 let ready = false;
 const runtime = createGa4Runtime(id, () => ({
   production: ready && process.env.NODE_ENV === 'production', preview: isPreview,
-  consent: typeof window !== 'undefined' && getConsentPreferences()?.analytics === true,
+  consent: typeof window !== 'undefined' && getConsentPreferences()?.analytics === true && !analyticsPrivacyBlocked(window.navigator),
   origin: typeof window === 'undefined' ? '' : window.location.origin,
   pathname: typeof window === 'undefined' ? '/admin' : window.location.pathname,
   search: typeof window === 'undefined' ? '' : window.location.search,

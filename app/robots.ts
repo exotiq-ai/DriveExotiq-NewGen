@@ -11,6 +11,8 @@ export default function robots(): MetadataRoute.Robots {
   const searchRetrievalBots = [
     "OAI-SearchBot",
     "ChatGPT-User",
+    "Claude-SearchBot",
+    "Claude-User",
     "PerplexityBot",
     "Perplexity-User",
   ];

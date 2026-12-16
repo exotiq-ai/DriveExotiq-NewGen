@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Arrow from "@/components/ui/Arrow";
 import { handoffLink, handoffUrl } from "@/lib/miami/handoff";
 import type { Pickup } from "@/lib/miami/pickup";
-import { trackMiami } from "@/lib/miami/analytics";
+import { useCarView } from "@/lib/miami/analytics";
 import { listingDetails, type MiamiCar } from "@/lib/miami/catalog";
 import { bookingUrl, startingRate, type MiamiQuote } from "@/lib/miami/quotes";
 import { DatePicker } from "./DatePicker";
@@ -13,10 +13,11 @@ import { Icon } from "./Icon";
 import { useMiami } from "./MiamiProvider";
 import { SaveCar } from "./VehicleCard";
 import { FleetImage } from "./FleetImage";
+import { RelatedRentals } from "./RelatedRentals";
 import { checkPrice, useTripQuote } from "./TripPrice";
 import styles from "./Collection.module.css";
 
-type Props = { car: MiamiCar; photos: string[]; pickup: Pickup | null; missing: boolean };
+type Props = { reference?: string; car: MiamiCar; photos: string[]; pickup: Pickup | null; missing: boolean };
 
 function Gallery({ car, photos }: Pick<Props, "car" | "photos">) {
   const [selected, select] = useState(0);
@@ -82,7 +83,7 @@ function Pricing({ quote, car }: { quote: MiamiQuote; car: MiamiCar }) {
   );
 }
 
-export function VehicleDetail({ car, photos, pickup, missing }: Props) {
+export function VehicleDetail({ car, photos, pickup, missing, reference }: Props) {
   const search = useMiami();
   const { href, start, end } = search;
   const { quote, key, update } = useTripQuote(car, !missing);
@@ -96,15 +97,10 @@ export function VehicleDetail({ car, photos, pickup, missing }: Props) {
     scenario: removed ? search.scenario : "",
   });
   const dated = quote.days > 0;
-  const viewed = useRef("");
+  useCarView("miami", "miami-detail", removed ? "" : car.id, dated);
   const pending = useRef<AbortController | null>(null);
   const [checking, setChecking] = useState(false);
   const [previous, setPrevious] = useState("");
-  useEffect(() => {
-    if (viewed.current === car.id) return;
-    viewed.current = car.id;
-    trackMiami("car_view", { car_id: car.id, dated });
-  }, [car.id, dated]);
   useEffect(() => {
     setPrevious("");
     setChecking(false);
@@ -150,6 +146,11 @@ export function VehicleDetail({ car, photos, pickup, missing }: Props) {
       <div className={styles.heading}>
         <h1 className="dx-title">
           {car.brand} <em>{car.model}</em>
+          {!removed && (
+            <span className={styles.variant}>
+              {[listingDetails(car), pickup?.city, reference].filter(Boolean).join(" · ")}
+            </span>
+          )}
         </h1>
       </div>
       {removed ? (
@@ -242,6 +243,7 @@ export function VehicleDetail({ car, photos, pickup, missing }: Props) {
               Ask about this car <Arrow />
             </Link>
           </aside>
+          <RelatedRentals car={car} />
         </>
       )}
     </div>

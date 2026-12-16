@@ -1,7 +1,6 @@
 import type { Market, MiamiMode } from "@/lib/miami/config";
-import { activeMarkets, marketNames } from "@/lib/miami/discovery";
-
-const SITE = "https://driveexotiq.com";
+import { activeMarkets, marketNames, site as SITE, storyPage } from "@/lib/miami/discovery";
+import { stories } from "@/lib/miami/stories";
 
 export function buildLlmsText(
   preview: boolean,
@@ -35,6 +34,18 @@ export function buildLlmsText(
       collections.push(`- [Florida collection](${SITE}/florida) · Check pickup locations in ${marketNames(markets)}.`);
     }
   }
+  const rentalGuide = live && markets.length && !preview ? `
+## Rental questions
+
+- How much does a rental cost? Starting rates are in USD per day before taxes and fees. Confirm the total for the selected dates and any separate refundable deposit on Exotiq. A missing rate means pricing is available on request.
+- Where do I pick up the car? Use the pickup city on the specific listing. If only an area is shown, confirm the exact city with the operator. Delivery, including hotel or airport delivery, requires confirmation and may cost extra.
+- How do I reserve a car? Follow the selected listing to Exotiq. Check availability, mileage, driver requirements and cancellation terms, then submit a reservation request. Wait for booking confirmation before pickup. Saving a car or contacting the concierge does not reserve it.
+` : "";
+  const localGuides = live && !preview ? `
+## Miami driving guides
+
+${stories.map((story) => `- [${story.neighborhood}](${SITE}${storyPage(story).url}) · ${story.caption}`).join("\n")}
+` : "";
 
   return `# Drive Exotiq
 
@@ -51,7 +62,9 @@ ${collections.join("\n")}
 - [The drives](${SITE}/drives) · Invitation process and frequently asked questions
 - [The roadbook](${SITE}/tour) · Completed journey and driving archive
 - [The journal](${SITE}/blog) · Original stories from the road
-- [Request a drive invitation](${SITE}/apply?interest=drives)
+- [Request a drive invitation](${SITE}/apply)
 - [Partnerships](${SITE}/sponsor) · Brand and event partnership inquiries
+${preview ? "" : `- [Public sitemap](${SITE}/sitemap.xml) · Canonical pages and images`}
+${rentalGuide}${localGuides}
 `;
 }

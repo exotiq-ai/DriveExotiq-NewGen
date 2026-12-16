@@ -9,7 +9,11 @@ export type FloridaListing = { city: "Miami"; car: MiamiCar } | { city: "Tampa";
 
 // City is determined by the source feed, never by the guest's filter. The
 // same slug can exist in both fleets. Miami holds only apply to Miami cars.
-export function floridaListings(miami: MiamiCar[], tampa: TampaCar[], search: Search) {
+export function floridaListings(
+  miami: MiamiCar[],
+  tampa: TampaCar[],
+  search: Pick<Search, "start" | "end" | "busy" | "mode" | "paused" | "pausedMarkets" | "scenario">,
+) {
   const days = tripDays(search);
   const south = miami.filter(
     (car) =>

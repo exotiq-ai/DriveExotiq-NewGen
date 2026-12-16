@@ -59,7 +59,7 @@ test('preview, local, lookalike hosts and non-HTTPS pages never load the beacon'
 });
 
 test('admin/API paths and encoded equivalents are excluded at lazy execution time', () => {
-  for (const path of ['/admin', '/admin/', '/admin/instagram', '/api', '/api/applications', '/%61dmin', '/%61pi/applications', '/ADMIN', '/%']) {
+  for (const path of ['/request-city', '/thank-you', '/miami/garage', '/miami/concierge', '/admin', '/admin/', '/admin/instagram', '/api', '/api/applications', '/%61dmin', '/%61pi/applications', '/ADMIN', '/%']) {
     const page = browser('https://driveexotiq.com/');
     // The browser can navigate after hydration but before Next runs lazyOnload.
     page.window.location = new URL(`https://driveexotiq.com${path}`);

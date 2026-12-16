@@ -1,3 +1,4 @@
+import { pageMetadata } from "@/lib/site-metadata";
 import "@/app/styles/pages.css";
 import type { Metadata } from "next";
 import Image from "next/image";
@@ -5,12 +6,12 @@ import Link from "next/link";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
 
-export const metadata: Metadata = {
-  title: "The Tour · The long way, remembered",
+export const metadata: Metadata = pageMetadata({
+  title: "The Denver to Miami driving tour",
   description:
     "Denver to Miami. A completed journey and the driving culture behind Drive Exotiq. Explore the road, the car, and the stories.",
   alternates: { canonical: "/tour" },
-};
+}, "/media/s8-desert-vista.webp");
 export default function TourPage() {
   return (
     <>
