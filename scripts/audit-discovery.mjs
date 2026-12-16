@@ -96,8 +96,11 @@ function robots(text, pages) {
     }
   }
   if (!agents.has("*")) report(errors, "missing wildcard policy", "robots.txt");
-  // Drive's generator emits literal path prefixes, most specific rule wins.
-  for (const rules of new Set(agents.values())) {
+  // The CDN adds independent disallows for model-training crawlers. Test
+  // public search and retrieval only, including their wildcard fallback.
+  const search = ["*", "googlebot", "googlebot-image", "bingbot", "oai-searchbot", "chatgpt-user",
+    "claude-searchbot", "claude-user", "perplexitybot", "perplexity-user"];
+  for (const rules of new Set(search.map((agent) => agents.get(agent) ?? agents.get("*") ?? []))) {
     const allowed = (path) => rules.filter((rule) => path.startsWith(rule.value))
       .sort((a, b) => b.value.length - a.value.length || Number(b.allow) - Number(a.allow))[0]?.allow ?? true;
     if (allowed("/admin") || allowed("/api/")) report(errors, "private robots exclusion missing", "robots.txt");
