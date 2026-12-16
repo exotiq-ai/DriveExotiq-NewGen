@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import Image from "next/image";
+import EditorialImage from "@/components/EditorialImage";
 import { stories, type MiamiStory } from "@/lib/miami/stories";
 import { editorialPicks } from "@/lib/miami/merchandising";
 import { trackMiami } from "@/lib/miami/analytics";
@@ -12,9 +12,9 @@ import { VehicleCard } from "./VehicleCard";
 function Scene({ story, large = false }: { story: MiamiStory; large?: boolean }) {
   return (
     <div className="dx-scene">
-      <Image
+      <EditorialImage
         src={"/media/miami/" + story.image + ".webp"}
-        alt=""
+        alt={large ? story.neighborhood + ", Miami, Florida" : ""}
         width={880}
         height={1100}
         sizes={large ? "(max-width:767px) 90vw, 43vw" : "(max-width:767px) 90vw, 30vw"}

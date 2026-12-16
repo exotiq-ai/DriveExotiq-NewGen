@@ -2,7 +2,7 @@ import { jsonLd } from "@/lib/site-metadata";
 import { ART } from "@/lib/blog-art";
 import "@/app/styles/pages.css";
 import type { Metadata } from "next";
-import Image from "next/image";
+import EditorialImage from "@/components/EditorialImage";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import Header from "@/components/layout/Header";
@@ -126,12 +126,11 @@ export default async function StoryPage({
           {art && (
             <figure>
               <div className="ed-photo ed-article-photo">
-                <Image
+                <EditorialImage
                   src={art.src}
                   alt={art.alt}
                   fill
                   priority
-                  fetchPriority="high"
                   sizes="100vw"
                 />
               </div>

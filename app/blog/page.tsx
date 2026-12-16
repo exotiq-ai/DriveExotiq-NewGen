@@ -1,7 +1,7 @@
 import { pageMetadata } from "@/lib/site-metadata";
 import "@/app/styles/pages.css";
 import type { Metadata } from "next";
-import Image from "next/image";
+import EditorialImage from "@/components/EditorialImage";
 import Link from "next/link";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -42,12 +42,11 @@ export default function BlogIndex() {
                 className="ed-photo ed-feature-photo"
                 aria-label={`Read ${featured.title}`}
               >
-                <Image
+                <EditorialImage
                   src="/media/s8-desert-vista.webp"
                   alt="Audi S8 at a sunlit desert overlook"
                   fill
                   priority
-                  fetchPriority="high"
                   sizes="(max-width: 680px) 100vw, 55vw"
                 />
               </Link>

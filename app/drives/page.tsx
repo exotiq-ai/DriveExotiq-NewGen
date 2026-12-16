@@ -2,6 +2,7 @@ import { pageMetadata } from "@/lib/site-metadata";
 import "@/app/styles/pages.css";
 import type { Metadata } from "next";
 import Image from "next/image";
+import EditorialImage from "@/components/EditorialImage";
 import Link from "next/link";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
@@ -82,12 +83,11 @@ export default function DrivesPage() {
             </div>
           </div>
           <div className="ed-photo ed-drives-image">
-            <Image
+            <EditorialImage
               src="/media/s8-alpine-drive.webp"
               alt="An Audi S8 driving an open alpine road"
               fill
               priority
-              fetchPriority="high"
               sizes="100vw"
             />
             <span className="ed-image-label">From the road / Colorado</span>
