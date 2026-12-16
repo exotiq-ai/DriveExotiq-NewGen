@@ -7,7 +7,7 @@ import { analyticsPrivacyBlocked } from "@/lib/analytics-runtime";
 import { getConsentPreferences } from "@/lib/cookie-consent";
 import { trackMiami } from "@/lib/miami/analytics";
 import { listingDetails, type MiamiCar } from "@/lib/miami/catalog";
-import { bookingUrl, type MiamiQuote } from "@/lib/miami/quotes";
+import { bookingUrl, startingRate, type MiamiQuote } from "@/lib/miami/quotes";
 import { DatePicker } from "./DatePicker";
 import { useMiami } from "./MiamiProvider";
 import { SaveCar } from "./VehicleCard";
@@ -51,10 +51,12 @@ function Gallery({ car, photos }: Props) {
   );
 }
 
-function Pricing({ quote, minimum }: { quote: MiamiQuote; minimum: number }) {
+function Pricing({ quote, car }: { quote: MiamiQuote; car: MiamiCar }) {
+  const { sample } = useMiami();
+  const amount = quote.state === "total" ? quote.amount : startingRate(car) || "Price on request";
   return (
     <div className={styles.price} aria-live="polite">
-      {quote.amount && <strong>{quote.amount}</strong>}
+      <strong>{amount}</strong>
       <p>
         {quote.state === "total"
           ? "Trip total · " +
@@ -62,12 +64,14 @@ function Pricing({ quote, minimum }: { quote: MiamiQuote; minimum: number }) {
             (quote.days === 1 ? " day" : " days") +
             " · Taxes and fees included"
           : quote.state === "daily"
-            ? quote.label + " · Select dates for your trip total"
+            ? sample
+              ? "Sample daily rate"
+              : "Starting rate before taxes and fees."
             : quote.state === "timeout"
               ? "We couldn’t confirm the total. Try again or ask our team to check."
               : quote.state === "unavailable"
-                ? quote.days < minimum
-                  ? "Choose at least " + minimum + " days for this car."
+                ? quote.days < car.minDays
+                  ? "Choose at least " + car.minDays + " days for this car."
                   : "Unavailable for these dates. Try another trip or ask us for a similar car."
                 : quote.state === "loading"
                   ? "Checking dates and trip total…"
@@ -174,17 +178,15 @@ export function VehicleDetail({ car, photos }: Props) {
                   <DatePicker />
                 </div>
               </div>
-              <Pricing quote={quote} minimum={car.minDays} />
+              <Pricing quote={quote} car={car} />
               <div className={styles.detailsGroup}>
                 {destination && (
                   <p>
-                    {dated
-                      ? "Choose a pickup time and review your request with Drive Exotiq Miami."
-                      : "Review this car and choose your pickup and return dates with Drive Exotiq Miami."}
+                    Check availability, review your trip total and submit your reservation request on Exotiq.
                   </p>
                 )}
                 <p className={styles.note}>
-                  Check mileage, driver requirements and any separate refundable deposit before you confirm.
+                  Review mileage, driver requirements and any refundable deposit before submitting.
                 </p>
               </div>
               <div className={styles.actions}>
@@ -193,7 +195,7 @@ export function VehicleDetail({ car, photos }: Props) {
                     The total changed from {previous}. Review the new price before continuing.
                   </p>
                 )}
-                {destination && dated ? (
+                {destination && dated && search.live ? (
                   <button type="button" className="dx-primary" disabled={checking} onClick={continueBooking}>
                     {checking
                       ? "Confirming total…"
@@ -206,6 +208,8 @@ export function VehicleDetail({ car, photos }: Props) {
                   <a
                     className="dx-primary"
                     href={destination}
+                    target={search.mode === "preview" ? "_blank" : undefined}
+                    rel="noopener noreferrer"
                     referrerPolicy="no-referrer"
                     onClick={(event) => {
                       const url = handoff();
@@ -218,7 +222,7 @@ export function VehicleDetail({ car, photos }: Props) {
                       }, 0);
                     }}
                   >
-                    View on Exotiq Rent <Arrow />
+                    Continue to booking <Arrow />
                   </a>
                 ) : quote.state === "loading" ? (
                   <button className="dx-primary" disabled type="button">
@@ -232,14 +236,14 @@ export function VehicleDetail({ car, photos }: Props) {
                       </a>
                     )}
                     <Link href={quote.state === "unavailable" ? similar : request} className="dx-primary">
-                      {quote.state === "unavailable" ? "Find a similar car" : "Request a trip total"}{" "}
-                      <Arrow />
+                      {quote.state === "unavailable" ? "Find a similar car" : "Ask about pricing"} <Arrow />
                     </Link>
                   </>
                 )}
                 <p className={styles.note}>
-                  {destination && search.mode === "preview" ? "Opens the live booking site. " : ""}
-                  No charge or reservation at this step.
+                  {destination && search.mode === "preview"
+                    ? "Opens the live Exotiq site. For testing, stop before submitting a request."
+                    : "No charge or reservation at this step."}
                 </p>
               </div>
             </section>

@@ -4,7 +4,7 @@ import test from "node:test";
 register("./preview-loader.mjs", import.meta.url);
 
 const { cars } = await import("@/lib/miami/server/preview-fleet");
-const { bookingUrl, quoteFor, tripDays } = await import("@/lib/miami/quotes");
+const { bookingUrl, quoteFor, startingRate, tripDays } = await import("@/lib/miami/quotes");
 const { toFleet, photoBase } = await import("@/lib/miami/server/catalog");
 const { GET } = await import("../app/api/miami/trip/route.ts");
 const trip = {
@@ -21,7 +21,7 @@ const trip = {
 const mc = cars.find((c) => c.id === "mclaren-765lt");
 const price = { cents: 715336 };
 
-test("assisted preview cannot quote, sort by a rate or open checkout even with a configured catalog", async (t) => {
+test("published rates and exact Exotiq links work without a Drive quote or calendar read", async (t) => {
   const { miamiExperience } = await import("@/lib/miami/config");
   const original = { ...process.env };
   t.after(() => {
@@ -50,8 +50,32 @@ test("assisted preview cannot quote, sort by a rate or open checkout even with a
   assert.equal(miamiExperience("off").live, false);
   for (const dates of [{}, { start: "", end: "" }]) {
     const state = { ...trip, ...dates, ...assisted };
-    assert.equal(quoteFor(mc, state, price).state, "assisted");
+    const daily = quoteFor(mc, state, price);
+    assert.equal(daily.state, "daily");
+    assert.equal(daily.cents, undefined);
+    assert.equal(startingRate(mc), "From " + daily.amount + "/day");
+    const expected =
+      "https://book.exotiq.rent/miami/mclaren-765lt/book" +
+      (state.start ? "?start=2027-01-15&end=2027-01-17" : "");
+    assert.equal(bookingUrl(mc, state, daily, true), expected);
+    assert.equal(bookingUrl(mc, { ...state, mode: "assisted" }, daily), expected);
     assert.equal(bookingUrl(mc, state, quoteFor(mc, trip, price), true), null);
+    for (const changes of [
+      { sample: true },
+      { sample: undefined },
+      { paused: [mc.id] },
+      { busy: [mc.id] },
+      { scenario: "timeout" },
+      { end: "2026-12-01" },
+      { start: "2025-12-01", end: "" },
+    ])
+      assert.equal(bookingUrl(mc, { ...state, ...changes }, daily), null);
+    for (const rate of [0, 0.001, -2, NaN, Infinity]) {
+      const invalid = { ...mc, daily: rate };
+      assert.equal(startingRate(invalid), "");
+      assert.equal(quoteFor(invalid, state).label, "Price on request");
+      assert.equal(bookingUrl(invalid, state, daily), null);
+    }
   }
   assert.equal(quoteFor({ ...mc, minDays: 3 }, { ...trip, mode: "assisted" }).state, "unavailable");
   const response = await GET(new Request("http://localhost/api/miami/trip?start=2027-01-15&end=2027-01-17"));
@@ -74,7 +98,7 @@ test("only opted-in connected trips add fixed campaign labels, preserving the ex
     assert.equal(bookingUrl(car, { ...state, mode: "preview" }, quote, true), clean);
     assert.doesNotMatch(clean, /utm_|secret|private/);
     const tagged = new URL(bookingUrl(car, state, quote, true));
-    assert.equal(tagged.pathname, "/miami/ferrari-purosangue-2" + (state.start ? "/book" : ""));
+    assert.equal(tagged.pathname, "/miami/ferrari-purosangue-2/book");
     assert.deepEqual(Object.fromEntries(tagged.searchParams), {
       ...(state.start && { start: trip.start, end: trip.end }),
       utm_source: "driveexotiq",
@@ -85,7 +109,7 @@ test("only opted-in connected trips add fixed campaign labels, preserving the ex
   }
 });
 
-test("only authoritative amounts enable a dated handoff, without forwarding private URL parameters", () => {
+test("only authoritative amounts enable a connected dated handoff, without forwarding private URL parameters", () => {
   const result = quoteFor(mc, trip, price);
   assert.equal(result.amount, "$7,153.36");
   assert.equal(
@@ -98,7 +122,7 @@ test("only authoritative amounts enable a dated handoff, without forwarding priv
   const open = { ...trip, start: "", end: "" };
   assert.equal(
     bookingUrl(duplicate, open, quoteFor(duplicate, open)),
-    "https://book.exotiq.rent/miami/ferrari-purosangue-2",
+    "https://book.exotiq.rent/miami/ferrari-purosangue-2/book",
   );
   assert.equal(
     bookingUrl(duplicate, trip, quoteFor(duplicate, trip, price)),
@@ -123,7 +147,7 @@ test("paused, busy, interrupted, offline and assisted states have no total or bo
   ]) {
     const state = { ...trip, ...change };
     const result = quoteFor(mc, state, price);
-    assert.equal(result.amount, "");
+    assert.equal(result.cents, undefined);
     assert.equal(bookingUrl(mc, state, result), null);
   }
   assert.equal(quoteFor(mc, trip, "error").state, "timeout");

@@ -9,6 +9,7 @@ import { listingFor, vehicleSnapshot } from "@/lib/miami/catalog";
 import { getMiamiFleet } from "@/lib/miami/server/fleet";
 import { garage, inquiry, savedList } from "@/lib/miami/server/validation";
 import { deliver, garagePath, hasPending } from "./notifications.mjs";
+import { inquiryOwner } from "./routing.mjs";
 
 function json(body: object, status = 200) {
   return Response.json(body, { status, headers: { "Cache-Control": "private, no-store" } });
@@ -126,8 +127,6 @@ export async function handleMiami(
       );
     }
 
-    const owner = kind === "inquiry" ? process.env.MIAMI_INQUIRY_OWNER?.trim() : null;
-    if (kind === "inquiry" && !owner) return unavailable();
     const db = database();
     // Resolve the supplier ourselves, snapshotting the mapping at intake.
     // A custom sourcing request stays with Drive until staff match it.
@@ -136,7 +135,7 @@ export async function handleMiami(
       id: requestId,
       kind,
       payload: vehicle ? { ...payload, vehicle } : payload,
-      assigned_owner: owner,
+      assigned_owner: kind === "inquiry" ? inquiryOwner : null,
       ...listing,
       garage_key: kind === "garage" ? randomBytes(32).toString("base64url") : null,
     });

@@ -19,7 +19,7 @@ Drive Exotiq brings together owners and enthusiasts for small sunrise drives and
 - [The drives](${SITE}/drives): invitation process and frequently asked questions
 - [The roadbook](${SITE}/tour): completed journey and driving archive
 ${mode === "off" ? `- [The garage](${SITE}/marketplace): preview of the upcoming exotiq.rent marketplace`
-  : `- [Miami collection](${SITE}/miami): ${mode === "preview" ? "Preview inquiries are simulated. External booking links open the live Miami site." : mode === "connected" ? "View trip totals and continue to Drive Exotiq Miami to request a booking." : "Request availability and a trip total from the Drive Exotiq team."}`}
+  : `- [Miami collection](${SITE}/miami): ${mode === "preview" ? "Preview inquiries are simulated. External booking links open the live Miami site." : mode === "connected" ? "View trip totals and continue to Drive Exotiq Miami to request a booking." : "Browse starting daily rates and continue to Exotiq to review your total and request a reservation."}`}
 - [The journal](${SITE}/blog): original stories from the road
 - [Request a drive invitation](${SITE}/apply?interest=drives): driving-community application
 - [Partnerships](${SITE}/sponsor): brand and event partnership inquiries

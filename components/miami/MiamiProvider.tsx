@@ -230,9 +230,7 @@ export function MiamiProvider({
     <Miami.Provider value={value}>
       {mode === "preview" && !live && (
         <p className="dx-alert">
-          {assisted
-            ? (sample ? "Sample cars · " : "") + "Concierge preview · No emails or bookings"
-            : "Sample collection · Miami booking is disconnected."}
+          {sample ? "Sample collection · Booking is disabled" : "Team preview · Booking opens the live Exotiq site"}
         </p>
       )}
       {ephemeral && (

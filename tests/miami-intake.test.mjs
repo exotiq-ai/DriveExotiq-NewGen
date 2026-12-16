@@ -15,7 +15,6 @@ const assisted = {
   NEXT_PUBLIC_SITE_MODE: "production",
   NEXT_PUBLIC_FORM_MODE: "live",
   MIAMI_MODE: "assisted",
-  MIAMI_INQUIRY_OWNER: "Test assignee",
 };
 Object.assign(process.env, assisted);
 beforeEach(() => {
@@ -63,7 +62,7 @@ const request = (data) =>
     headers: { "Content-Type": "application/json" },
   });
 
-test("assisted mode requires all release flags, owner, database and mail settings", async () => {
+test("assisted mode requires all release flags, database and mail settings", async () => {
   assert.equal(getMiamiMode(), "assisted");
   for (const [name, value] of Object.entries(assisted)) {
     delete process.env[name];
@@ -100,6 +99,7 @@ test("connected intake requires a configured feed and writes the exact Miami lis
   const exact = { ...trip, carId: "ferrari-488-spider-2", preference: "Ferrari 488 Spider" };
   assert.equal((await post(exact)).status, 201);
   assert.equal(saved[0].supplier_key, "miami");
+  assert.equal(saved[0].assigned_owner, "Drive Exotiq");
   assert.equal(saved[0].listing_slug, exact.carId);
   assert.equal((await post({ ...exact, requestId: randomUUID(), carId: undefined })).status, 201);
   assert.equal(saved[1].listing_slug, undefined);
@@ -121,7 +121,6 @@ test("disabled, invalid and preview traffic stays isolated even with live forms"
   process.env.NEXT_PUBLIC_SITE_MODE = "preview";
   process.env.MIAMI_MODE = "preview";
   for (const key of Object.keys(providers)) delete process.env[key];
-  delete process.env.MIAMI_INQUIRY_OWNER;
   assert.equal(getMiamiMode(), "preview");
   for (const patch of [
     { end: start },
@@ -230,6 +229,7 @@ test("assisted saves once per request, retries safely and keeps only consented t
       ...trip,
       analytics,
       supplier_key: "external",
+      assigned_owner: "Guest supplied owner",
       listing_slug: "wrong",
       vehicle: { name: "forged" },
     })
@@ -238,7 +238,7 @@ test("assisted saves once per request, retries safely and keeps only consented t
   assert.equal((await post(trip)).status, 201);
   assert.equal((await post({ ...trip, start: end, end: addDays(end, 1) })).status, 409);
   assert.equal(notices, 1);
-  assert.equal(rows.get(trip.requestId).assigned_owner, "Test assignee");
+  assert.equal(rows.get(trip.requestId).assigned_owner, "Drive Exotiq");
   assert.equal(rows.get(trip.requestId).supplier_key, "miami");
   assert.equal(rows.get(trip.requestId).listing_slug, trip.carId);
   const { vehicle } = rows.get(trip.requestId).payload;
@@ -252,6 +252,7 @@ test("assisted saves once per request, retries safely and keeps only consented t
   const receipt = await (await post(garage, "garage")).json();
   assert.equal(receipt.previewLink, undefined);
   const saved = rows.get(garage.requestId);
+  assert.equal(saved.assigned_owner, null);
   assert.equal(saved.payload.marketingConsent, false);
   assert.equal(saved.garage_key.length, 43);
   assert.deepEqual(await (await post({ token: saved.garage_key }, "garage")).json(), {

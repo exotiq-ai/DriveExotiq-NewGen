@@ -4,7 +4,7 @@ The Astra Next.js website for driving invitations, road stories and the upcoming
 
 ## Develop
 
-For the [local Miami concierge rehearsal](docs/miami/phase-1.md#local-concierge-rehearsal), run `npm run dev:concierge` after installing dependencies. Follow a sample request from the guest’s car selection to [Starr’s inbox](docs/miami/operations.md#staff-rehearsal). Miami stays off by default. The separate [booking preview](docs/miami/phase-1.md#run-the-preview) can open the live renter site.
+For the [local Miami concierge rehearsal](docs/miami/phase-1.md#local-concierge-rehearsal), run `npm run dev:concierge` after installing dependencies. Follow a sample request from the guest’s car selection to [the Drive Exotiq staff inbox](docs/miami/operations.md#staff-rehearsal). Miami stays off by default. Real fleet links in this rehearsal and the [booking preview](docs/miami/phase-1.md#run-the-preview) open live Exotiq. Stop on the first booking screen. Keep all email tests local.
 
 Use Node.js 22, run `npm ci`, and create `.env.local`:
 
@@ -78,7 +78,7 @@ Automatic Netlify builds must provide a recognized context. Other Netlify contex
 
 Production is `driveexotiq-newgen` (`a9dc6785-ca82-407f-8899-edc4ebf23fd0`), serving `https://driveexotiq.com`. Keep the published deploy locked while promoting a release. Merge the verified pull request into `production-astra`, then let the Git-connected Netlify build use that branch and its production context. Confirm its site ID, branch, commit SHA, successful build and source marker before using its immutable deploy URL for verification. The lock permits builds while preventing automatic publication.
 
-For a Starr-led Miami release, first follow the [assisted candidate checks](docs/miami/operations.md#check-the-assisted-candidate). Production permalinks are read-only for forms and staff actions. They remain publicly readable. Never use them as a team sandbox.
+For Miami direct booking links with optional concierge help, first follow the [assisted candidate checks](docs/miami/operations.md#check-the-assisted-candidate). Production permalinks are read-only for forms and staff actions. They remain publicly readable. Never use them as a team sandbox.
 
 ```sh
 npm run test:images -- https://DEPLOY-ID--driveexotiq-newgen.netlify.app

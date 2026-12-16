@@ -6,7 +6,7 @@ import { MiamiHome } from "@/components/miami/MiamiHome";
 
 const miami = getMiamiMode() !== "off";
 const DESCRIPTION = miami
-  ? "Discover luxury and exotic car rentals in Miami. Explore the collection, save favorites and request your full trip price with Drive Exotiq."
+  ? "Discover luxury and exotic car rentals in Miami. Compare daily rates, save favorites and continue to Exotiq to request a reservation."
   : "Good cars. Better company. Join the Drive Exotiq community for sunrise drives, stories from the road, and exotic car rentals coming soon at exotiq.rent.";
 export const metadata: Metadata = {
   title: miami ? "Luxury and exotic car rentals in Miami" : "Good Cars. Better Company.",

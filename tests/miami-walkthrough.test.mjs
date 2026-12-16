@@ -88,7 +88,7 @@ test("a single local inquiry captures the matching emails and exact staff record
   assert.equal(item.listing_slug, sample.carId);
   assert.equal(item.payload.vehicle.details, "Cherry Purple");
   assert.equal(item.payload.notes, sample.notes);
-  assert.equal(item.assigned_owner, "Starr");
+  assert.equal(item.assigned_owner, "Drive Exotiq");
   assert.equal(item.first_response_at, null);
   for (const { html } of [guest, staff]) {
     assert.ok(html.includes(sample.requestId));

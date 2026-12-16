@@ -53,7 +53,9 @@ try {
 
   await page.goto(origin + "/miami");
   await page.locator('[data-miami-mode="preview"]').waitFor();
-  await page.getByText("Concierge preview · No emails or bookings", { exact: true }).waitFor();
+  const notice = page.getByText(/Team preview · Booking opens the live Exotiq site|Sample collection · Booking is disabled/);
+  await notice.waitFor();
+  const sample = (await notice.innerText()).includes("Sample collection");
   const more = button("Show more cars");
   const count = Number((await page.getByText(/^12 of \d+ cars$/).innerText()).split(" ")[2]);
   const links = page.locator("#collection-cars article a");
@@ -65,10 +67,10 @@ try {
   const ids = await links.evaluateAll((cards) => cards.map((card) => card.pathname));
   assert.equal(ids.length, count);
   assert.equal(new Set(ids).size, count);
-  assert.equal(await page.locator('a[href*="book.exotiq.rent"]').count(), 0);
+  if (sample) assert.equal(await page.locator('a[href*="exotiq.rent"]').count(), 0);
   const car = "ferrari-purosangue-2";
   assert.ok(ids.includes("/miami/" + car));
-  console.log(count, "distinct vehicle links and no checkout");
+  console.log(count, "distinct vehicle links");
   for (const [channel, label] of [
     ["email", "email"],
     ["sms", "text"],
@@ -85,20 +87,23 @@ try {
       await page.getByLabel("Phone number").fill("+1 305 555 0123");
     }
     await page.getByLabel(/I agree to be contacted/).check();
-    await button("Preview request").click();
-    await button("See what Starr receives").click();
+    await page.getByText(/Sending an inquiry doesn’t request a reservation/).waitFor();
+    await button("Preview inquiry").click();
+    await page.getByText(/This inquiry is for assistance only/).waitFor();
+    await button("See what the team receives").click();
     const mail = page.frameLocator("iframe");
     await mail.getByText("Review request").waitFor();
     for (const width of [1440, 390]) await expectFrameFit(width);
     await button("Guest receipt").click();
     await mail.getByText(/No car has been reserved/).waitFor();
     for (const width of [390, 1440, 390]) await expectFrameFit(width);
-    await button("Starr’s alert").click();
+    await button("Staff alert").click();
     await mail.getByRole("link", { name: "Review request" }).click();
     await page.getByText("Listing · " + car).waitFor();
     await page.getByText("Request · " + writes.at(-1)).waitFor();
     await button("Preview " + label).click();
-    await page.getByText(/Hi Avery, this is Starr/).waitFor();
+    await page.getByText(/Hi Avery, this is the Drive Exotiq team/).waitFor();
+    assert.equal(await page.getByRole("textbox", { name: "Owner", exact: true }).inputValue(), "Drive Exotiq");
     assert.equal(await page.locator('a[href^="mailto:"],a[href^="sms:"],a[href^="tel:"]').count(), 0);
     await page.getByRole("combobox", { name: "Status", exact: true }).selectOption("checking");
     await button("Save changes").click();

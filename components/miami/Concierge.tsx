@@ -7,7 +7,7 @@ import { useSearchParams } from "next/navigation";
 import type { Walkthrough } from "@/lib/miami/server/walkthrough";
 import { listingDetails, type MiamiCar } from "@/lib/miami/catalog";
 import { addDays, formatDay } from "@/lib/miami/dates";
-import { isRemoved, tripDays } from "@/lib/miami/quotes";
+import { isRemoved, startingRate, tripDays } from "@/lib/miami/quotes";
 import { trackMiami } from "@/lib/miami/analytics";
 import { useMiami } from "./MiamiProvider";
 import { VehicleCard } from "./VehicleCard";
@@ -245,7 +245,7 @@ function Request({
       ) : view === "offers" && preview && reply?.preview ? (
         <>
           <button className={s.back} onClick={() => setView("receipt")}>
-            <Arrow back /> Your request
+            <Arrow back /> Your inquiry
           </button>
           <div className={s.stack}>
             <div>
@@ -264,7 +264,7 @@ function Request({
             </div>
             <small>Sample options only. No car is on hold.</small>
             <button className="dx-textlink" onClick={() => setView("request")}>
-              Refine my request <Arrow />
+              Refine my inquiry <Arrow />
             </button>
           </div>
         </>
@@ -282,22 +282,22 @@ function Request({
             </div>
             <p>
               {reply.preview
-                ? "Your details passed the preview check. No request was sent to the team."
+                ? "Your details passed the preview check. No inquiry was sent to the team."
                 : reply.pending
                   ? "Your inquiry is saved. Your email receipt may be delayed. There’s no need to submit again."
                   : "Check your inbox for a copy of your inquiry. We’ll check availability and the full trip total with our partners, then follow up by your preferred method."}
             </p>
-            <small>No charge · No booking yet</small>
+            <small>This inquiry is for assistance only. No car has been reserved and no payment has been taken.</small>
             {!reply.preview && (
               <small>
                 Need to make a change? Reply to your receipt or email{" "}
                 <a className="underline" href="mailto:help@driveexotiq.com">help@driveexotiq.com</a>{" "}
-                with your request reference.
+                with your inquiry reference.
               </small>
             )}
             {local && reply.preview && reply.walkthrough && (
               <button className={"dx-primary " + s.cta} type="button" onClick={() => setView("desk")}>
-                See what Starr receives <Arrow />
+                See what the team receives <Arrow />
               </button>
             )}
             {reply.preview && preview && offers.length > 0 && (
@@ -314,7 +314,7 @@ function Request({
             {requested && listingDetails(requested) && <small>{listingDetails(requested)}</small>}
             <div>Miami, FL · {reply.dates}</div>
             <div className={s.line}>
-              <small>Requested pickup or delivery</small>
+              <small>Preferred pickup or delivery</small>
               {pickup}
             </div>
             <div className={s.line}>
@@ -327,11 +327,11 @@ function Request({
             </div>
             {notes && <small>{notes}</small>}
             {!reply.preview && reply.requestId && (
-              <small style={{ overflowWrap: "anywhere" }}>Request reference · {reply.requestId}</small>
+              <small style={{ overflowWrap: "anywhere" }}>Inquiry reference · {reply.requestId}</small>
             )}
             {reply.preview && (
               <button className="dx-textlink" onClick={() => setView("request")}>
-                Edit request <Arrow />
+                Edit inquiry <Arrow />
               </button>
             )}
           </div>
@@ -357,11 +357,11 @@ function Request({
               {local && preview && (
                 <div className={s.box + " " + s.stack}>
                   <div>
-                    <div className="dx-kicker">{teamReview ? "Starr team review" : "Local walkthrough"}</div>
+                    <div className="dx-kicker">{teamReview ? "Drive Exotiq team review" : "Local walkthrough"}</div>
                     <p>
                       {teamReview
                         ? "Use fictional details to try the staff inbox. This exercise stays in your browser."
-                        : "Use sample details to see the guest receipt, Starr’s alert and the staff inbox."}
+                        : "Use sample details to see the guest receipt, staff alert and staff inbox."}
                     </p>
                   </div>
                   <button
@@ -411,10 +411,11 @@ function Request({
                 </div>
               )}
               <small>
-                A team member confirms pricing and availability. This inquiry doesn’t reserve a car.
+                Drive Exotiq can help with cars, dates and delivery. Sending an inquiry doesn’t request a
+                reservation.{!miami.sample && " To book, choose a car and continue to Exotiq."}
               </small>
             </div>
-            <form method="post" onSubmit={submit} aria-label="Request a car" className={s.box}>
+            <form method="post" onSubmit={submit} aria-label="Miami concierge inquiry" className={s.box}>
               <fieldset disabled={pending} className={s.stack}>
                 <div className={s.row}>
                   Miami, FL <DatePicker />
@@ -432,7 +433,16 @@ function Request({
                 {requested && (
                   <div className={s.listing}>
                     <FleetImage car={requested} width={70} height={44} />
-                    <small>{[requested.name, listingDetails(requested)].filter(Boolean).join(" · ")}</small>
+                    <div>
+                      <small>
+                        {[requested.name, listingDetails(requested), startingRate(requested)].filter(Boolean).join(" · ")}
+                      </small>
+                      <div>
+                        <Link className="dx-textlink" href={href("/miami/" + requested.id)}>
+                          View car and pricing <Arrow />
+                        </Link>
+                      </div>
+                    </div>
                   </div>
                 )}
                 {carId && !chosen && !preference && (
@@ -521,7 +531,7 @@ function Request({
                 )}
                 {start && end ? (
                   <button type="submit" className={"dx-primary " + s.cta}>
-                    {pending ? "Checking details…" : preview ? "Preview request" : "Send to the team"}{" "}
+                    {pending ? "Checking details…" : preview ? "Preview inquiry" : "Send inquiry"}{" "}
                     <Arrow />
                   </button>
                 ) : (

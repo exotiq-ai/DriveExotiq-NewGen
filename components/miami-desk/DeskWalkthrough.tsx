@@ -10,7 +10,7 @@ import { FleetImage } from "@/components/miami/FleetImage";
 import Inbox from "./Inbox";
 import s from "./Walkthrough.module.css";
 
-const views = { guest: "Guest receipt", staff: "Starr’s alert", desk: "Staff inbox" };
+const views = { guest: "Guest receipt", staff: "Staff alert", desk: "Staff inbox" };
 type View = keyof typeof views;
 
 export function DeskWalkthrough({
@@ -108,14 +108,14 @@ export function DeskWalkthrough({
             <p>
               {view === "guest"
                 ? "The guest gets a receipt. Nothing is reserved or charged."
-                : "Starr gets a separate alert. Contact details and pickup notes stay in the staff inbox."}
+                : "Drive Exotiq gets a separate alert. Contact details and pickup notes stay in the staff inbox."}
             </p>
             <button
               className="dx-primary"
               type="button"
               onClick={() => select(view === "guest" ? "staff" : "desk")}
             >
-              {view === "guest" ? "See Starr’s alert" : "Open Starr’s inbox"} <span aria-hidden>→</span>
+              {view === "guest" ? "See staff alert" : "Open staff inbox"} <span aria-hidden>→</span>
             </button>
           </aside>
           <div className={s.email}>

@@ -38,10 +38,10 @@ export function GuestContact({ item, demo, dates }: { item: Inquiry; demo: boole
         <div className={d.draft}>
           <p className={d.caption}>Sample first reply · Local only</p>
           <p>
-            Hi {name.trim().split(/\s+/)[0]}, this is {item.assigned_owner} with Drive Exotiq. I’m checking
+            Hi {name.trim().split(/\s+/)[0]}, this is the Drive Exotiq team. We’re checking
             availability for {dates}
             {delivery ? " and whether we can arrange " + pickup.replace(/ request$/i, "").toLowerCase() : ""}.
-            I’ll follow up with the full trip total{delivery ? ", including any delivery fee" : ""}.
+            We’ll follow up with the full trip total{delivery ? ", including any delivery fee" : ""}.
           </p>
         </div>
       )}

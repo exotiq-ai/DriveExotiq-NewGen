@@ -11,7 +11,7 @@ export const metadata: Metadata = {
 
 export default function TermsPage() {
   const mode = getMiamiMode();
-  const { live } = miamiExperience(mode);
+  const bookingEnabled = mode !== "off" && !miamiExperience(mode).sample;
   return (
     <LegalLayout
       title="Website Terms of Service"
@@ -32,7 +32,7 @@ export default function TermsPage() {
           stories and partnership opportunities.{" "}
           {mode === "preview"
             ? "This Miami preview simulates concierge requests and Garage emails." +
-              (live ? " Booking links open the live Drive Exotiq Miami site on book.exotiq.rent." : " Checkout is disabled.")
+              (bookingEnabled ? " Booking links open the live Drive Exotiq Miami site on book.exotiq.rent." : " Checkout is disabled.")
             : "Drive Exotiq coordinates inquiries with rental partners. The partner confirms availability, pricing, eligibility and rental terms before booking."}
         </p>
       ) : (
@@ -54,7 +54,7 @@ export default function TermsPage() {
 
       <h2>Article III: Bookings and Payments</h2>
       <p>
-        {live
+        {bookingEnabled
           ? "Continuing to book.exotiq.rent opens the selected vehicle. Review dates, pickup time, current pricing and rental terms there before requesting a booking. Leaving Drive Exotiq does not reserve a car or collect a payment."
           : "No rental payment or marketplace service fee is collected through the current public website. Rental eligibility, pricing, operator terms and cancellation policies are not part of the current application or waitlist process."}
       </p>

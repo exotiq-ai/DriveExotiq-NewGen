@@ -16,7 +16,7 @@ export async function generateMetadata(props: Props) {
   const description =
     "Explore the " +
     car.name +
-    " and request availability and a full trip price from Drive Exotiq in Miami.";
+    " in Miami with Drive Exotiq. Review pricing and request a reservation on Exotiq.";
   const url = "/miami/" + car.id;
   const images = [car.image];
   return {

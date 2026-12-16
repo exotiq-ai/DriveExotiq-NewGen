@@ -4,7 +4,7 @@ import { getSupabaseAdmin } from "@/lib/supabase-admin";
 import { getMiamiMode } from "@/lib/miami/config";
 import { publicPhoto } from "@/lib/miami/server/catalog";
 import { isPreview } from "@/lib/preview";
-import { staffPassword } from "../../../../lib/miami/server/routing.mjs";
+import { inquiryOwner, staffPassword } from "../../../../lib/miami/server/routing.mjs";
 import { deliver, retryCutoff } from "../../../../lib/miami/server/notifications.mjs";
 
 export const dynamic = "force-dynamic";
@@ -32,6 +32,11 @@ function json(data: object, status = 200) {
 }
 const fail = (status: number) => json({ error: "Miami inbox request unavailable." }, status);
 const digest = (value: string) => createHash("sha256").update(value).digest();
+
+// Revision zero is the automatic intake label. Keep subsequent staff assignments intact.
+function assigned<T extends { revision: number }>(row: T) {
+  return row.revision === 0 ? { ...row, assigned_owner: inquiryOwner } : row;
+}
 
 // Existing work remains accessible if public intake or mail is paused.
 // Credentials for the Miami desk never unlock application administration.
@@ -64,7 +69,7 @@ async function handle(request: Request) {
           .order("id")
           .range(Number(offset), Number(offset) + 29);
         if (result.error) return fail(503);
-        return json({ items: result.data, total: result.count });
+        return json({ items: result.data.map(assigned), total: result.count });
       }
       const id = uuid.safeParse(params.get("request"));
       if (!id.success) return fail(400);
@@ -84,7 +89,7 @@ async function handle(request: Request) {
         detail.data.payload;
       return json({
         item: {
-          ...row.data,
+          ...assigned(row.data),
           resolution: detail.data.resolution,
           payload: {
             name,

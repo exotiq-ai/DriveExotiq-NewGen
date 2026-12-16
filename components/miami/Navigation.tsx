@@ -23,7 +23,7 @@ function Brand() {
 export function MiamiHeader() {
   const path = usePathname();
   const params = useSearchParams();
-  const { mode, saved, href, live } = useMiami();
+  const { mode, saved, href, sample } = useMiami();
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     ref.current?.close();
@@ -94,7 +94,7 @@ export function MiamiHeader() {
             </Link>
           ))}
           {mode === "preview" && (
-            <p>Miami preview · {live ? "Booking opens the live site" : "Checkout off"}</p>
+            <p>Miami preview · {!sample ? "Booking opens the live Exotiq site" : "Checkout off"}</p>
           )}
         </div>
       </dialog>
@@ -103,7 +103,7 @@ export function MiamiHeader() {
 }
 
 export function MiamiFooter() {
-  const { mode, href, live } = useMiami();
+  const { mode, href, sample } = useMiami();
   const home = usePathname() === "/";
   return (
     <footer className={"dx-footer" + (home ? " dx-footer-blue" : "")}>
@@ -133,7 +133,7 @@ export function MiamiFooter() {
           <span>
             {mode === "preview"
               ? "Miami preview · Concierge and email forms are simulated." +
-                (live ? " Booking opens the live Miami site." : " Checkout is off.")
+                (!sample ? " Booking opens the live Exotiq site." : " Checkout is off.")
               : "© Drive Exotiq · An Exotiq Inc. brand"}
           </span>
           <nav aria-label="Policies">

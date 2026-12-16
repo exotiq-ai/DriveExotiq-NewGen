@@ -12,7 +12,6 @@ const settings = {
   FROM_EMAIL: "sender@example.com",
   MIAMI_ALERT_EMAIL: "alerts@example.com",
   MIAMI_REPLY_TO_EMAIL: "inbox@example.com",
-  MIAMI_INQUIRY_OWNER: "Test desk",
   MIAMI_DESK_PASSWORD: "test-only-desk-password",
   ADMIN_PASSWORD: "other-test-only-password",
   MIAMI_MODE: "assisted",
@@ -114,6 +113,21 @@ test("the queue remains available during a pause, listing 30 inquiries at a time
   assert.doesNotMatch(query.select, /\*|payload|resolution|email|phone|garage_key/);
   await api(409, { method: "POST", body: { id } });
   assert.equal(calls.length, 1);
+});
+
+test("staff views replace historical intake labels and preserve explicit reassignments", async () => {
+  const initial = { ...row, revision: 0, assigned_owner: "Previous team" };
+  const reassigned = { ...row, id: randomUUID(), assigned_owner: "Backup" };
+  respond = () => Response.json([initial, reassigned]);
+  const { items } = await api(200);
+  assert.equal(items[0].assigned_owner, "Drive Exotiq");
+  assert.equal(items[1].assigned_owner, "Backup");
+  for (const entry of [initial, reassigned]) {
+    respond = ({ table }) =>
+      Response.json(table === "de_miami_queue" ? [entry] : [{ revision: entry.revision, payload: {} }]);
+    const { item } = await api(200, { query: "?request=" + entry.id });
+    assert.equal(item.assigned_owner, entry === initial ? "Drive Exotiq" : "Backup");
+  }
 });
 
 test("detail requires matching revisions and returns only the preferred contact and approved trip fields", async () => {

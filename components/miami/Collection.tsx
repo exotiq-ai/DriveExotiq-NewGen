@@ -5,6 +5,7 @@ import { useEffect, useRef, useState, type MouseEvent } from "react";
 import Arrow from "@/components/ui/Arrow";
 import { trackMiami } from "@/lib/miami/analytics";
 import { supplier } from "@/lib/miami/catalog";
+import { editorialPicks } from "@/lib/miami/merchandising";
 import {
   all,
   matchingCars,
@@ -24,7 +25,7 @@ const pageSize = 12;
 
 export function Collection() {
   const search = useMiami();
-  const { cars, mode, assisted, scenario, href, setDates, availability, busy, start, end, lastBrowse } =
+  const { cars, mode, live, scenario, href, setDates, availability, busy, start, end, lastBrowse } =
     search;
   const [expanded, setExpanded] = useState(false);
   const [filters, setFilters] = useState(all);
@@ -49,7 +50,8 @@ export function Collection() {
   const failed = dated && availability === "error" && !timedOut && !unavailable;
   const options = timedOut || unavailable ? [] : available;
   const results = matchingCars(options, filters);
-  const canSort = !dated && !assisted && fleet.some((car) => car.daily > 0);
+  // Never present a daily-rate sort as an ordering of verified trip totals.
+  const canSort = (!live || !dated || failed) && fleet.some((car) => car.daily > 0);
   const order = canSort ? sort : "";
   if (order) results.sort((a, b) => dailyOrder(a, b, order));
   const visible = results.slice(0, limit);
@@ -58,6 +60,7 @@ export function Collection() {
   const requested = filters.query.trim() || selection;
   const knownQuery = catalogQuery(visible[0], filters.query);
   const noMatch = !results.length && !timedOut && fleet.length > 0;
+  const suggestion = noMatch && options.length ? editorialPicks({ ...search, cars: options }).picks[0] : null;
   const preference = [selection, filters.query].filter(Boolean).join(" ").trim();
   const request = href("/miami/concierge", {
     source: noMatch ? "no-match" : "collection",
@@ -173,7 +176,8 @@ export function Collection() {
                 strokeLinecap="round"
               />
             </svg>
-            Filters{active.length > 0 && ` (${active.length})`}
+            {canSort ? "Filters & sort" : "Filters"}
+            {active.length > 0 && ` (${active.length})`}
           </button>
         </div>
       </div>
@@ -226,8 +230,15 @@ export function Collection() {
             : `${results.length} ${results.length === 1 ? "car" : "cars"}`}
           {dated && ` · ${days} ${days === 1 ? "day" : "days"}`}
           {checking && fleet.length > 0 && " · Checking availability…"}
-          {!dated && !assisted && fleet.length > 0 && " · Choose dates for a trip total"}
-          {assisted && results.length > 0 && " · We’ll confirm pricing and availability"}
+          {results.length > 0 && (
+            <>
+              {live && dated && !failed
+                ? " · Trip totals include taxes and fees"
+                : " · Daily rates before taxes and fees"}
+              {live && !dated && " · Choose dates for trip totals"}
+              {!live && dated && " · Availability subject to confirmation"}
+            </>
+          )}
         </p>
         {dated && (
           <button type="button" className="dx-textlink" onClick={() => setDates("", "")}>
@@ -276,7 +287,7 @@ export function Collection() {
               <p>We can check other Miami fleets for your dates.</p>
             </div>
             <Link href={request} className="dx-pill">
-              Request a car <Arrow />
+              Ask the concierge <Arrow />
             </Link>
           </aside>
         </>
@@ -338,15 +349,15 @@ export function Collection() {
                       search.requestDraft.current = preference.slice(0, 120);
                   }}
                 >
-                  {requested ? "Request this car" : "Request a car"} <Arrow />
+                  {requested ? "Ask about this car" : "Ask the concierge"} <Arrow />
                 </Link>
               </>
             )}
           </div>
-          {options.length > 0 && (
+          {suggestion && (
             <div>
               <p className="dx-kicker">Another option</p>
-              <VehicleCard car={options[0]} />
+              <VehicleCard car={suggestion} />
             </div>
           )}
         </section>

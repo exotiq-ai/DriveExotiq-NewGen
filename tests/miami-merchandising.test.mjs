@@ -3,13 +3,26 @@ import test from "node:test";
 import assert from "node:assert/strict";
 register("./preview-loader.mjs", import.meta.url);
 
-const { all, matchingCars } = await import("@/lib/miami/browse");
+const { all, dailyOrder, matchingCars } = await import("@/lib/miami/browse");
 const { editorialPicks, featured } = await import("@/lib/miami/merchandising");
 const { toFleet, photoBase } = await import("@/lib/miami/server/catalog");
 const { cars } = await import("@/lib/miami/server/preview-fleet");
 const { stories } = await import("@/lib/miami/stories");
 const search = { mode: "preview", scenario: "", paused: [], busy: [], start: "", end: "", cars };
 const overlap = ["lamborghini-urus", "mclaren-gt", "mercedes-benz-amg-g63", "mercedes-benz-g550"];
+
+test("daily-rate sorting keeps listings without a published price last in both directions", () => {
+  const rows = [895, undefined, 0, 1295, 795.5, -1].map((daily_rate, index) => ({
+    daily_rate,
+    vehicle_slug: "example-" + index,
+    make: "Example",
+    model: "Coupe",
+    hero_image_url: photoBase + "test.jpg",
+  }));
+  const byRate = (order) => toFleet(rows).sort((a, b) => dailyOrder(a, b, order)).map((car) => car.daily);
+  assert.deepEqual(byRate("lowest"), [795.5, 895, 1295, 0, 0, 0]);
+  assert.deepEqual(byRate("highest"), [1295, 895, 795.5, 0, 0, 0]);
+});
 
 test("all 215 Miami listings remain searchable without promoting unverified ARK calendars", () => {
   const rows = cars.map((car) => ({

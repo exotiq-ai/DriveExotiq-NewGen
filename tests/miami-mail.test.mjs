@@ -11,7 +11,6 @@ const production = {
 beforeEach(() => {
   Object.assign(process.env, {
     MIAMI_MODE: "assisted",
-    MIAMI_INQUIRY_OWNER: "Starr",
     MIAMI_DESK_PASSWORD: "synthetic-desk-password",
     NEXT_PUBLIC_SITE_MODE: "production",
     NEXT_PUBLIC_FORM_MODE: "live",
@@ -56,7 +55,7 @@ test("automatic mail recovery only runs for the published Drive production site 
     await scheduled(undefined, production);
     process.env[key] = original;
   }
-  for (const key of ["RESEND_API_KEY", "MIAMI_INQUIRY_OWNER", "MIAMI_DESK_PASSWORD", "MIAMI_ALERT_EMAIL"]) {
+  for (const key of ["RESEND_API_KEY", "MIAMI_DESK_PASSWORD", "MIAMI_ALERT_EMAIL"]) {
     const original = process.env[key];
     delete process.env[key];
     await assert.rejects(scheduled(undefined, production), /incomplete/);

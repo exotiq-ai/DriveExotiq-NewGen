@@ -53,11 +53,12 @@ assert.match(community, /Explore Miami cars/);
 assert.match(community, /Explore cars/);
 assert.doesNotMatch(community, /Rent, first keys|The garage/);
 const collection = await page("/miami" + dates);
-const assisted = collection.includes("Concierge preview · No emails or bookings");
+const hosted = collection.includes("Team preview · Booking opens the live Exotiq site");
+const assisted = hosted || (collection.includes("Sample collection") && !home.includes("Meet Rari"));
 assert.match(collection, /role="search" aria-label="Search Miami cars"/);
 assert.match(collection, /type="search" aria-label="Make, model or color"/);
 assert.equal(collection.match(/aria-label="Save [^"]+ to My Garage"/g)?.length, 12);
-assert.doesNotMatch(collection, /per day/i);
+assert.doesNotMatch(collection, /From \$0\/day/i);
 assert.match(await page("/miami" + dates + "&scenario=timeout"), /Try again/);
 assert.match(await page("/miami" + dates + "&scenario=unavailable"), /No cars match/);
 const removed = await page("/miami/mclaren-765lt" + dates + "&scenario=removed");
@@ -72,13 +73,20 @@ assert.match(saved, /source=garage&amp;car=mclaren-gt/);
 if (assisted) {
   assert.equal((await local("/api/miami/trip" + dates)).status, 404);
   const undated = await page("/miami");
-  assert.match(undated, /Request a trip total/);
-  assert.doesNotMatch(undated, /sample daily rate|Lowest daily rate/);
-  for (const html of [home, collection, detail, concierge, saved, undated]) {
-    assert.doesNotMatch(
-      html,
-      /Microphone off|Meet Rari|Continue to booking|Booking opens the live|href="https:\/\/book\.exotiq\.rent/,
+  assert.match(undated, /From \$[\d,]+\/day/);
+  assert.match(undated, /Lowest daily rate/);
+  if (hosted) {
+    assert.match(collection, /From \$[\d,]+\/day/);
+    assert.match(detail, /Continue to booking/);
+    assert.ok(
+      detail.includes(
+        'href="https://book.exotiq.rent/miami/mclaren-765lt/book' + dates.replace("&", "&amp;") + '"',
+      ),
     );
+    assert.match(detail, /Ask about this car/);
+  } else assert.doesNotMatch(detail, /href="https:\/\/book\.exotiq\.rent/);
+  for (const html of [home, collection, detail, concierge, saved, undated]) {
+    assert.doesNotMatch(html, /Microphone off|Meet Rari/);
   }
 } else assert.match(concierge, /Microphone off/);
 for (const [slug, car] of [

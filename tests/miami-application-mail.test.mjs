@@ -15,7 +15,6 @@ Object.assign(process.env, {
   REPLY_TO_EMAIL: "general@example.test",
   FROM_EMAIL: "Drive Exotiq <example@example.test>",
   MIAMI_PUBLISHABLE_KEY: "public-catalog-example-only",
-  MIAMI_INQUIRY_OWNER: "Starr",
   MIAMI_DESK_PASSWORD: "example-only-desk-password",
   MIAMI_ALERT_EMAIL: "team@example.test",
   MIAMI_REPLY_TO_EMAIL: "team@example.test",

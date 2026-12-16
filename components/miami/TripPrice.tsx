@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { MiamiCar } from "@/lib/miami/catalog";
-import { quoteFor, type PriceCheck } from "@/lib/miami/quotes";
+import { quoteFor, startingRate, type PriceCheck } from "@/lib/miami/quotes";
 import { useMiami } from "./MiamiProvider";
 
 export async function checkPrice(key: string, signal: AbortSignal): Promise<PriceCheck> {
@@ -40,13 +40,13 @@ export function useTripQuote(car: MiamiCar, visible = true) {
 // Only request quotes as cards approach the viewport, including shared Garages.
 export function TripPrice({ car }: { car: MiamiCar }) {
   const marker = useRef<HTMLSpanElement>(null);
-  const { start, end } = useMiami();
+  const { start, end, sample, live } = useMiami();
   const range = start + "/" + end;
   const [seenRange, setSeenRange] = useState("");
   const visible = seenRange === range;
   const { quote } = useTripQuote(car, visible);
   useEffect(() => {
-    if (!marker.current || visible || !start || !end) return;
+    if (!marker.current || !live || visible || !start || !end) return;
     if (!("IntersectionObserver" in window)) return setSeenRange(range);
     const observer = new IntersectionObserver(
       (entries) => {
@@ -56,11 +56,19 @@ export function TripPrice({ car }: { car: MiamiCar }) {
     );
     observer.observe(marker.current);
     return () => observer.disconnect();
-  }, [visible, start, end, range]);
+  }, [live, visible, start, end, range]);
+  const showRate = quote.state === "daily" || quote.state === "loading" || quote.state === "timeout";
+  const amount = showRate ? startingRate(car) : quote.amount;
+  const label =
+    quote.state === "daily" && !sample
+      ? ""
+      : quote.state === "timeout"
+        ? "Total unavailable"
+        : quote.label;
   return (
     <span ref={marker}>
-      {quote.amount && <strong>{quote.amount} </strong>}
-      {quote.label}
+      {amount ? <strong>{amount}</strong> : label}
+      {amount && label && <small>{(showRate ? " · " : " ") + label}</small>}
     </span>
   );
 }

@@ -95,11 +95,12 @@ function Featured() {
       </div>
       <div className="dx-flex dx-feature-meta">
         <p>
-          {search.live && count
-            ? days
-              ? days + (days === 1 ? " day" : " days") + " · Trip totals include taxes and fees"
-              : "Daily rates · Select dates for trip totals"
-            : "Our team can help you find a car and confirm a trip total."}
+          {days > 0 && `${days} ${days === 1 ? "day" : "days"} · `}
+          {!count
+            ? "Explore the collection or ask us to help you find a car."
+            : search.live && days && search.availability !== "error"
+              ? "Trip totals include taxes and fees"
+              : "Daily rates before taxes and fees"}
         </p>
         {days ? (
           <button className="dx-textlink" type="button" onClick={() => search.setDates("", "")}>
@@ -144,7 +145,7 @@ function ConciergeCallout() {
           </p>
           <div className="dx-actions">
             <Link className="dx-primary" href={href("/miami/concierge", { source: "home" })}>
-              Request a car <Icon name="arrow" />
+              Ask the concierge <Icon name="arrow" />
             </Link>
             {mode === "preview" && !assisted && (
               <Link className="dx-pill" href={href("/miami/concierge", { source: "home", rari: "1" })}>
@@ -161,11 +162,11 @@ function ConciergeCallout() {
 const questions = [
   [
     "Who handles my booking?",
-    "Drive Exotiq stays with you through booking. Your car, dates and pickup time are reviewed by Drive Exotiq Miami.",
+    "Choose a car on Drive Exotiq, then continue to Exotiq to review your dates and total and submit your reservation request. Our concierge can help along the way.",
   ],
   [
     "What does the trip total include?",
-    "Your quote includes the rental and mandatory taxes and fees. A refundable damage deposit is separate. We’ll confirm the amount and timing with the partner before you commit.",
+    "The daily rate is a starting price. Your trip total includes the rental and mandatory taxes and fees for your dates. A refundable damage deposit is separate.",
   ],
   [
     "Can I request delivery to my hotel or the airport?",
@@ -182,21 +183,15 @@ const questions = [
 ];
 
 export function MiamiHome() {
-  const { live } = useMiami();
   const steps = [
     [
       "Pick your car.",
       "Choose your dates and explore the Miami collection. Save your favorites in My Garage.",
     ],
-    live
-      ? [
-          "Review your trip.",
-          "Select a pickup time and review the total and rental terms on Exotiq Rent before requesting a booking.",
-        ]
-      : [
-          "Request a trip total.",
-          "Tell our concierge where you’d like to pick up the car. We’ll check availability and get back to you with pricing and rental terms.",
-        ],
+    [
+      "Review your trip.",
+      "Check availability for your dates and pickup time. Review the full price, including taxes and fees, and the rental terms before booking.",
+    ],
     [
       "Before pickup.",
       "Follow the booking instructions for any ID checks and payment. Wait for your booking confirmation before heading to pickup.",

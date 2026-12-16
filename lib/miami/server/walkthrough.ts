@@ -6,6 +6,7 @@ import { addDays, miamiToday } from "@/lib/miami/dates";
 import { inquiry } from "@/lib/miami/server/validation";
 import type { VehicleSnapshot } from "@/lib/miami/catalog";
 import { previewInquiryMail } from "./messages.mjs";
+import { inquiryOwner } from "./routing.mjs";
 
 // This is the response for one simulated inquiry. No inbox is stored or
 // queried. Dates, contact method and the exact listing come from the form.
@@ -20,7 +21,7 @@ export function captureInquiry(data: z.infer<typeof inquiry>, vehicle?: VehicleS
     return_date: data.end,
     listing_slug: row.listing_slug,
     status: "new",
-    assigned_owner: "Starr",
+    assigned_owner: inquiryOwner,
     unanswered: true,
     first_response_at: null,
     resolution: null,

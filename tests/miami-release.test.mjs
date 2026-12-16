@@ -13,7 +13,6 @@ const live = {
   NEXT_PUBLIC_SITE_URL: "https://driveexotiq.com",
   NEXT_PUBLIC_FORM_MODE: "live",
   MIAMI_MODE: "assisted",
-  MIAMI_INQUIRY_OWNER: "Starr",
   MIAMI_ALERT_EMAIL: "staff@example.test",
   MIAMI_DESK_PASSWORD: "synthetic-staff-password",
   MIAMI_PUBLISHABLE_KEY: "sb_publishable_localtest",
@@ -28,7 +27,6 @@ test("Miami builds catch missing live settings before rendering the homepage", (
     const env = { ...live, MIAMI_MODE: mode };
     assert.doesNotThrow(() => validate(env));
     for (const key of [
-      "MIAMI_INQUIRY_OWNER",
       "MIAMI_ALERT_EMAIL",
       "MIAMI_DESK_PASSWORD",
       "MIAMI_PUBLISHABLE_KEY",
@@ -40,7 +38,6 @@ test("Miami builds catch missing live settings before rendering the homepage", (
     }
     for (const setting of [
       { MIAMI_DESK_PASSWORD: "too-short" },
-      { MIAMI_INQUIRY_OWNER: "x".repeat(101) },
       { MIAMI_ALERT_EMAIL: "invalid" },
       { MIAMI_REPLY_TO_EMAIL: "invalid" },
       { FROM_EMAIL: "invalid" },
@@ -65,7 +62,7 @@ test("Miami builds catch missing live settings before rendering the homepage", (
 });
 
 test("off and isolated preview builds need no live credentials", () => {
-  const base = { ...live, MIAMI_INQUIRY_OWNER: "", MIAMI_DESK_PASSWORD: "", RESEND_API_KEY: "" };
+  const base = { ...live, MIAMI_DESK_PASSWORD: "", RESEND_API_KEY: "" };
   for (const MIAMI_MODE of [undefined, "off"]) assert.doesNotThrow(() => validate({ ...base, MIAMI_MODE }));
   assert.doesNotThrow(() =>
     validate({ ...base, CONTEXT: "deploy-preview", NEXT_PUBLIC_SITE_MODE: "preview", MIAMI_MODE: "preview" }),

@@ -159,8 +159,17 @@
 .price strong {
   color: var(--dx-price);
   font-weight: 600;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: proportional-nums;
   font-size: 1.16em;
+}
+
+.money > span {
+  flex: 1;
+}
+
+.money small {
+  color: var(--dx-muted);
+  font-size: 0.88em;
 }
 
 .money svg {
@@ -351,6 +360,16 @@
   }
   .thumbs {
     gap: 6px;
+  }
+}
+
+@media (max-width: 370px) {
+  .controls :global(.dx-pill) {
+    padding-inline: 0.55em;
+    gap: 0.34em;
+  }
+  .controls :global(.dx-pill) svg {
+    width: 16px;
   }
 }
 
