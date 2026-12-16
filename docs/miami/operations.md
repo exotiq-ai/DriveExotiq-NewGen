@@ -5,7 +5,7 @@
 - **Continue to booking** opens the selected listing on Exotiq under `miami` or `exotics-by-the-bay`, with dates when valid. Tampa homepage search opens its operator storefront. Concierge help is optional. See the [handoff and price rules](phase-1.md#walk-the-customer-journey).
 - New inquiries are assigned to **Drive Exotiq**. The founder covers as backup. During staffed hours aim for a first personal response within 15 minutes of submission. If the operator needs longer, acknowledge the guest and give a time for the next update. Hand over open requests explicitly when the on-duty team is unavailable. Reassignment is manual.
 - For hotel and airport delivery, ask the operator about location, timing, eligibility and any fee. Confirm the full total with the guest before proceeding. A delivery request does not guarantee delivery. Ask privately for the exact pickup point when following up.
-- Keep all email tests local. Use synthetic recipients with a captured mail service or a mocked provider. No production test rows or live inbox tests are authorized.
+- Keep all email tests local. Run `npm run test:mail-local` on the development machine alongside `npm test` before each release. The concierge mail suites use synthetic recipients and captured or mocked delivery. No production test rows or live inbox tests are authorized.
 - The founder set up `help@driveexotiq.com` as the main inbox. Use it for guest replies and initially for staff alerts. Add aliases later if needed. Google MX records were visible on December 16. Staff access, delivery and production routing still need verification. Keep the approved outbound sender separate.
 
 ## Staff rehearsal
