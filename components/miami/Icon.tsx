@@ -1,5 +1,6 @@
 const symbols = {
   arrow: "M5 19 19 5M5 5h14v14",
+  forward: "M1 12h22m-8-8 8 8-8 8",
   menu: "M2 8h20M2 16h20",
   close: "M5 5l14 14M5 19 19 5",
   next: "m9 5 7 7-7 7",

@@ -131,8 +131,8 @@ if (assisted) {
   }
 } else assert.match(concierge, /Microphone off/);
 for (const [slug, car] of [
-  ["miami-beach", "ferrari-488-spider"],
-  ["design-district", "bentley-continental-gt"],
+  ["miami-beach", "mclaren-570s-spider"],
+  ["design-district", "rolls-royce-dawn"],
   ["brickell", "rolls-royce-cullinan"],
 ]) {
   const body = await page("/miami/journal/" + slug + dates);

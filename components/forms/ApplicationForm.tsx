@@ -5,7 +5,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import Button from "@/components/ui/Button";
+import { SubmitAction } from "@/components/ui/SubmitAction";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
@@ -15,7 +15,7 @@ import { APPLY_INTEREST_OPTIONS, Interest } from "@/lib/interest";
 import { ga4FormContext } from "@/lib/ga4";
 import { track } from "@/lib/analytics";
 import PreviewNotice from "@/components/forms/PreviewNotice";
-import { formSubmissionStatus } from "@/lib/preview";
+import { formSubmissionStatus, isFormPreview } from "@/lib/preview";
 
 const labelClass = "block text-[13px] tracking-[0.04em] text-ink-2 mb-2";
 
@@ -284,15 +284,11 @@ export default function ApplicationForm({
 
       {/* Submit */}
       <div className="pt-2">
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          className="w-full"
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? "Sending…" : "Get on the list"}
-        </Button>
+        <SubmitAction
+          pending={isSubmitting}
+          progress={isFormPreview ? "Checking details…" : "Sending…"}
+          label="Get on the list"
+        />
         {submitError && (
           <p className="mt-3 text-sm text-papaya" role="alert">
             Something didn&rsquo;t go through. Try again?

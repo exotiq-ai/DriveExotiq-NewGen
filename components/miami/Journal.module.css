@@ -1,0 +1,253 @@
+.paper {
+  --dx-blue: #165b74;
+  background: #f0eee7;
+  color: #141313;
+  color-scheme: light;
+}
+.heading,
+.navigation {
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: clamp(23px, 2.7vw, 58px);
+}
+.controls {
+  display: none;
+}
+.rail {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--dx-gap);
+}
+.scene {
+  overflow: hidden;
+  border-radius: 4px;
+}
+.scene img {
+  display: block;
+  width: 100%;
+  height: auto;
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  transition: transform 0.6s;
+}
+.place {
+  display: grid;
+  align-content: start;
+  gap: 0.65em;
+}
+.time {
+  display: flex;
+  align-items: center;
+  gap: 0.85em;
+  margin-top: 0.95em;
+  color: var(--dx-blue);
+  font-size: clamp(12px, 1vw, 15px);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  letter-spacing: 0.11em;
+}
+.time::after {
+  content: "";
+  width: 2.25em;
+  border-top: 1px solid;
+}
+.place h3 {
+  display: flex;
+  gap: 0.4em;
+  justify-content: space-between;
+  align-items: center;
+}
+.place :global(.dx-link-arrow),
+.stops svg {
+  width: 0.8em;
+  height: 0.8em;
+}
+.place p {
+  color: #515454;
+  text-wrap: pretty;
+}
+.place:hover img {
+  transform: scale(1.035);
+}
+.place:hover h3,
+.stops a:hover,
+.pager a:hover,
+.controls button:enabled:hover {
+  color: var(--dx-blue);
+}
+
+.story {
+  padding-block: clamp(14px, 2vw, 36px) var(--dx-section-space);
+  touch-action: pan-y pinch-zoom;
+}
+.navigation {
+  align-items: center;
+  margin-bottom: clamp(14px, 2vw, 36px);
+}
+.pager {
+  display: flex;
+  align-items: center;
+  gap: 0.55em;
+  font-variant-numeric: tabular-nums;
+}
+.pager span {
+  color: var(--dx-muted);
+  font-size: 0.95em;
+}
+.pager a,
+.controls button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border-radius: 50%;
+  border: 1px solid var(--dx-rule);
+}
+.spread {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  align-items: start;
+  gap: var(--dx-gutter);
+}
+.story .title {
+  font-size: clamp(36px, 4.45vw, 76px);
+}
+.title em {
+  display: block;
+}
+.intro {
+  font-size: clamp(16px, 1.42vw, 23px);
+  margin-top: 1.1em;
+  max-width: 52ch;
+  text-wrap: pretty;
+}
+.stops {
+  margin: 1.6em 0;
+  display: grid;
+  gap: 1.15em;
+  list-style: none;
+}
+.stops h2,
+.pick h2 {
+  font: 500 clamp(20px, 1.7vw, 30px)/1.18 var(--dx-display);
+  letter-spacing: -0.035em;
+}
+.stops a {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.38em;
+  min-height: 36px;
+}
+.stops svg {
+  color: var(--dx-blue);
+}
+.stops p,
+.pick p {
+  margin-top: 0.25em;
+  color: var(--dx-muted);
+  max-width: 56ch;
+}
+.pick {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(240px, 100%), 1fr));
+  align-items: center;
+  gap: 1.2em;
+  padding-top: 1.5em;
+  border-top: 1px solid var(--dx-rule);
+}
+.story .next {
+  display: flex;
+  width: fit-content;
+  margin-top: 1.5em;
+}
+
+@media (min-width: 768px) {
+  .story .scene {
+    position: sticky;
+    top: var(--dx-gap);
+    width: min(100%, 110svh);
+    justify-self: center;
+  }
+  .story .scene img {
+    max-height: calc(100svh - 2 * var(--dx-gap));
+    object-position: center 55%;
+  }
+  .story .scene[data-scene="beach-570s"] {
+    width: min(100%, 100svh - 2 * var(--dx-gap));
+  }
+}
+@media (max-width: 767px) {
+  .controls {
+    display: flex;
+    flex: none;
+    gap: 6px;
+  }
+  .controls button {
+    border-color: #aaa9a4;
+  }
+  .rail {
+    grid-template-columns: none;
+    grid-auto-flow: column;
+    grid-auto-columns: 83%;
+    gap: 14px;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    margin-inline: calc(-1 * var(--dx-gutter));
+    padding-inline: var(--dx-gutter);
+    padding-block: 6px;
+    margin-block: -6px;
+    scroll-padding-inline: var(--dx-gutter);
+    scroll-snap-type: x mandatory;
+    scrollbar-width: none;
+  }
+  .place {
+    scroll-snap-align: start;
+  }
+  .rail .place h3 {
+    font-size: clamp(26px, 6.7vw, 36px);
+  }
+  .scene img {
+    aspect-ratio: 1;
+    object-position: center 53%;
+  }
+  .spread {
+    grid-template-columns: 1fr;
+    gap: 24px;
+  }
+  .story .scene img {
+    aspect-ratio: 1.16;
+  }
+  .story .scene[data-scene="beach-570s"] img {
+    aspect-ratio: 1;
+  }
+  .stops p,
+  .place p {
+    font-size: 15px;
+  }
+}
+/* Keep the Colony sign and the McLaren's front splitter in the square crop. */
+.scene[data-scene="beach-570s"] img {
+  object-position: center 36%;
+}
+/* Leave road below the front wheel when the portrait crops to landscape. */
+.scene[data-scene="district-dawn"] img,
+.scene[data-scene="brickell-cullinan"] img {
+  object-position: center 72%;
+}
+@media (max-width: 420px) {
+  .heading {
+    position: relative;
+  }
+  .controls {
+    position: absolute;
+    right: 0;
+    top: -14px;
+  }
+}
+@media (max-width: 767px) and (prefers-reduced-motion: no-preference) {
+  .rail {
+    scroll-behavior: smooth;
+  }
+}

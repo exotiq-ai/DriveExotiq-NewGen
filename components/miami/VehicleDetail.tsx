@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
 import Arrow from "@/components/ui/Arrow";
+import { BusyMark, LinkArrow, NavigationProgress } from "./ActionFeedback";
 import { handoffLink, handoffUrl } from "@/lib/miami/handoff";
 import type { Pickup } from "@/lib/miami/pickup";
 import { useCarView } from "@/lib/miami/analytics";
@@ -48,7 +49,7 @@ function Gallery({ car, photos }: Pick<Props, "car" | "photos">) {
           ))}
         </div>
       )}
-      <figcaption>{[listingDetails(car), car.type, car.supplier.name].filter(Boolean).join(" · ")}</figcaption>
+      <figcaption>{[car.type, car.supplier.name].filter(Boolean).join(" · ")}</figcaption>
     </figure>
   );
 }
@@ -74,7 +75,7 @@ function Pricing({ quote, car }: { quote: MiamiQuote; car: MiamiCar }) {
               : quote.state === "unavailable"
                 ? quote.days < car.minDays
                   ? "Choose at least " + car.minDays + " days for this car."
-                  : "Unavailable for these dates. Try another trip or ask us for a similar car."
+                  : "Unavailable for these dates. Change your dates or ask us for a similar car."
                 : quote.state === "loading"
                   ? "Checking dates and trip total…"
                   : "Our team can confirm availability and send you a total with fees included."}
@@ -142,6 +143,7 @@ export function VehicleDetail({ car, photos, pickup, missing, reference }: Props
           <path d="M20 12H4m7-7-7 7 7 7" />
         </svg>
         Miami collection
+        <NavigationProgress />
       </Link>
       <div className={styles.heading}>
         <h1 className="dx-title">
@@ -158,7 +160,7 @@ export function VehicleDetail({ car, photos, pickup, missing, reference }: Props
           <h2>This car is no longer listed.</h2>
           <p>Our team can check for a similar car in Miami.</p>
           <Link href={similar} className="dx-primary">
-            Find a similar car <Arrow />
+            Find a similar car <LinkArrow />
           </Link>
         </section>
       ) : (
@@ -171,7 +173,7 @@ export function VehicleDetail({ car, photos, pickup, missing, reference }: Props
                   <Icon name="pin" />
                   {pickup ? `Pickup in ${pickup.city}, ${pickup.state}` : "Miami area pickup"}
                 </strong>
-                {!pickup && <p className={styles.note}>Confirm the pickup city with the operator.</p>}
+                {!pickup && <p className={styles.note}>Confirm the pickup city with the rental partner.</p>}
                 <div>
                   <DatePicker />
                 </div>
@@ -180,11 +182,11 @@ export function VehicleDetail({ car, photos, pickup, missing, reference }: Props
               <div className={styles.detailsGroup}>
                 {destination && (
                   <p>
-                    Check availability, review your trip total and submit your reservation request on Exotiq.
+                    Check availability and your trip total on Exotiq, then request a reservation.
                   </p>
                 )}
                 <p className={styles.note}>
-                  Review mileage, driver requirements and any refundable deposit before submitting.
+                  Review mileage, driver requirements and any refundable deposit before you submit.
                 </p>
               </div>
               <div className={styles.actions}>
@@ -194,13 +196,19 @@ export function VehicleDetail({ car, photos, pickup, missing, reference }: Props
                   </p>
                 )}
                 {destination && dated && search.live ? (
-                  <button type="button" className="dx-primary" disabled={checking} onClick={continueBooking}>
+                  <button
+                    type="button"
+                    className="dx-primary"
+                    disabled={checking}
+                    aria-busy={checking}
+                    onClick={continueBooking}
+                  >
                     {checking
                       ? "Confirming total…"
                       : previous
                         ? "Continue at new total"
                         : "Continue to booking"}{" "}
-                    <Arrow />
+                    {checking ? <BusyMark /> : <Arrow />}
                   </button>
                 ) : destination ? (
                   <a
@@ -214,8 +222,8 @@ export function VehicleDetail({ car, photos, pickup, missing, reference }: Props
                     Continue to booking <Arrow />
                   </a>
                 ) : quote.state === "loading" ? (
-                  <button className="dx-primary" disabled type="button">
-                    Checking your trip…
+                  <button className="dx-primary" disabled type="button" aria-busy="true">
+                    Checking your trip… <BusyMark />
                   </button>
                 ) : (
                   <>
@@ -225,7 +233,7 @@ export function VehicleDetail({ car, photos, pickup, missing, reference }: Props
                       </a>
                     )}
                     <Link href={quote.state === "unavailable" ? similar : request} className="dx-primary">
-                      {quote.state === "unavailable" ? "Find a similar car" : "Ask about pricing"} <Arrow />
+                      {quote.state === "unavailable" ? "Find a similar car" : "Ask about pricing"} <LinkArrow />
                     </Link>
                   </>
                 )}
@@ -238,9 +246,9 @@ export function VehicleDetail({ car, photos, pickup, missing, reference }: Props
             </section>
           </div>
           <aside className={styles.followup}>
-            <p>Need help with delivery, pickup or a special request?</p>
+            <p>Questions about pickup or delivery?</p>
             <Link href={request} className="dx-textlink">
-              Ask about this car <Arrow />
+              Ask about this car <LinkArrow />
             </Link>
           </aside>
           <RelatedRentals car={car} />

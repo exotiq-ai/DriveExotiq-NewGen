@@ -114,27 +114,29 @@ export default function SmsPage() {
       </p>
 
       <h2>Article VII: SMS Platform Providers</h2>
-      <table>
-        <thead>
-          <tr>
-            <th>Provider</th>
-            <th>Role</th>
-            <th>Data Processed</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>GoHighLevel</td>
-            <td>Primary SMS platform, CRM, A2P 10DLC</td>
-            <td>Phone numbers, messages, consent data</td>
-          </tr>
-          <tr>
-            <td>Twilio</td>
-            <td>SMS delivery infrastructure</td>
-            <td>Phone numbers, message content</td>
-          </tr>
-        </tbody>
-      </table>
+      <div role="region" aria-label="SMS platform providers" tabIndex={0} className="legal-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Provider</th>
+              <th>Role</th>
+              <th>Data Processed</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>GoHighLevel</td>
+              <td>Primary SMS platform, CRM, A2P 10DLC</td>
+              <td>Phone numbers, messages, consent data</td>
+            </tr>
+            <tr>
+              <td>Twilio</td>
+              <td>SMS delivery infrastructure</td>
+              <td>Phone numbers, message content</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <h2>Article VIII: AI Messages (Rari)</h2>
       <p>

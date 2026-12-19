@@ -13,6 +13,8 @@ import { DatePicker } from "./DatePicker";
 import { FleetImage } from "./FleetImage";
 import { VehicleCard } from "./VehicleCard";
 import { TripPrice } from "./TripPrice";
+import { BusyMark, LinkArrow } from "./ActionFeedback";
+import { SubmitAction } from "@/components/ui/SubmitAction";
 import { Arrow, EmailField, useScreen, useSubmission } from "./GuestForm";
 import { garagePage, shareLink, privateReturn } from "./guest";
 import s from "./Guest.module.css";
@@ -192,7 +194,7 @@ export function Garage() {
               {view === "email" ? (
                 <form method="post" onSubmit={emailList}>
                   <fieldset className={s.stack} disabled={pending}>
-                    <p>Get a private link to reopen your Miami picks with your trip dates.</p>
+                    <p>Email yourself a private link to your saved cars and trip dates.</p>
                     <EmailField value={email} onChange={setEmail} />
                     <input hidden name="website" autoComplete="off" tabIndex={-1} />
                     <label className={s.check}>
@@ -208,10 +210,12 @@ export function Garage() {
                         {error}
                       </div>
                     )}
-                    <button className={"dx-primary " + s.cta} type="submit">
-                      {pending ? "Preparing…" : mode === "preview" ? "Preview email" : "Email my Garage"}{" "}
-                      <Arrow />
-                    </button>
+                    <SubmitAction
+                      className={"dx-primary " + s.cta}
+                      pending={pending}
+                      progress="Preparing…"
+                      label={mode === "preview" ? "Preview email" : "Email my Garage"}
+                    />
                     <small>
                       {mode === "preview"
                         ? "Preview only. No email will be sent."
@@ -297,11 +301,11 @@ export function Garage() {
               <h2>Miami listings are temporarily paused.</h2>
               <p>Your saved cars are unchanged. Reopen your Garage or email link when listings return.</p>
               <Link className="dx-textlink" href={href("/miami/concierge", { source: "garage" })}>
-                Ask the concierge <Arrow />
+                Ask the concierge <LinkArrow />
               </Link>
             </div>
           ) : !ready && !readOnly ? (
-            <small role="status">Opening your Garage…</small>
+            <small role="status"><BusyMark /> Opening your Garage…</small>
           ) : !cars.length ? (
             <div className={s.stack}>
               <h2>We can’t load the Miami collection right now.</h2>
@@ -314,7 +318,7 @@ export function Garage() {
             <>
               <div className={s.line}>
                 <small>Miami · {readOnly ? list.length + " shared" : count + " saved"}</small>
-                <div className={s.row}>
+                <div className={`${s.row} ${s.garageActions}`}>
                   {active.length > 1 && (
                     <button
                       className="dx-pill"
@@ -414,23 +418,24 @@ export function Garage() {
                 </div>
               )}
               <div className={s.grid}>
-                {list.map((car) => (
-                  <VehicleCard key={car.id} car={car} readOnly={readOnly} />
+                {list.map((car, index) => (
+                  <VehicleCard key={car.id} car={car} readOnly={readOnly} priority={index === 0} />
                 ))}
               </div>
             </>
           ) : (
             <div className={s.split}>
               <div className={s.stack}>
-                <h2>{readOnly ? "This shortlist is empty." : "Keep the ones you love."}</h2>
-                <p>
-                  {readOnly
-                    ? "Explore the current Miami collection."
-                    : "Tap the heart on a car to save it here. Compare your picks, share them with a friend or email yourself the list. No account needed."}
-                </p>
+                <h2>{readOnly ? "This shortlist is empty." : "Save your first car."}</h2>
+                {!readOnly && (
+                  <p>
+                    Tap the heart on a car to save it here. Compare cars, share your list or email it to
+                    yourself. No account needed.
+                  </p>
+                )}
                 <div className={s.row}>
                   <Link href={href("/miami")} className="dx-primary">
-                    Explore cars <Arrow />
+                    Explore cars <LinkArrow />
                   </Link>
                   {!readOnly && mode === "preview" && !context.assisted && picks.length > 0 && (
                     <button className="dx-pill" onClick={() => picks.forEach((car) => toggleSaved(car.id))}>
@@ -439,23 +444,27 @@ export function Garage() {
                   )}
                 </div>
               </div>
-              {!readOnly && picks.length > 0 && <VehicleCard car={picks[0]} />}
+              {!readOnly && picks.length > 0 && <VehicleCard car={picks[0]} priority />}
             </div>
           )}
-          <div className={s.line + " " + s.footer}>
-            <Link className="dx-textlink" href={href("/miami")}>
-              Explore more cars <Arrow />
-            </Link>
-            <Link
-              className="dx-textlink"
-              href={href("/miami/concierge", {
-                source: "garage",
-                ...(count === 1 && active.length === 1 && { car: active[0].id }),
-              })}
-            >
-              Ask our concierge <Arrow />
-            </Link>
-          </div>
+          {!paused && (
+            <div className={s.line + " " + s.footer}>
+              {list.length > 0 && (
+                <Link className="dx-textlink" href={href("/miami")}>
+                  Explore more cars <LinkArrow />
+                </Link>
+              )}
+              <Link
+                className="dx-textlink"
+                href={href("/miami/concierge", {
+                  source: "garage",
+                  ...(count === 1 && active.length === 1 && { car: active[0].id }),
+                })}
+              >
+                Ask our concierge <LinkArrow />
+              </Link>
+            </div>
+          )}
         </div>
       )}
     </div>

@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useLayoutEffect, useState, type MouseEvent } from "react";
 import Arrow from "@/components/ui/Arrow";
+import { BusyMark, LinkArrow } from "./ActionFeedback";
 import { trackCollection } from "@/lib/miami/analytics";
 import { supplier } from "@/lib/miami/catalog";
 import { editorialPicks } from "@/lib/miami/merchandising";
@@ -111,15 +112,15 @@ export function Collection() {
         <h1 className="dx-title">
           Miami <em className={styles.collectionAccent}>collection</em>
         </h1>
-        <div className={styles.panel}>
-          <p>Miami listings are temporarily paused. Our concierge can check options for your dates.</p>
+        <div className={`${styles.panel} ${styles.message}`}>
+          <p>Miami listings are temporarily paused. Our concierge can check your dates.</p>
           <div className="dx-actions">
             <Link className="dx-primary" href={href("/miami/concierge", { source: "collection" })}>
-              Ask the concierge <Arrow />
+              Ask the concierge <LinkArrow />
             </Link>
             {!search.sample && !search.pausedMarkets.includes("tampa") && (
               <Link className="dx-pill" href={href("/florida")}>
-                Browse Tampa cars
+                Browse Tampa cars <LinkArrow />
               </Link>
             )}
           </div>
@@ -136,7 +137,7 @@ export function Collection() {
         </h1>
         {!search.sample && (
           <Link href={href("/florida")} prefetch={false} className="dx-textlink">
-            View all Florida <Arrow />
+            View all Florida <LinkArrow />
           </Link>
         )}
       </div>
@@ -154,7 +155,7 @@ export function Collection() {
           <input
             type="search"
             aria-label="Make, model or color"
-            placeholder="Search make, model or color"
+            placeholder="Make, model or color"
             autoComplete="off"
             maxLength={48}
             value={input}
@@ -247,10 +248,12 @@ export function Collection() {
             ? "Search interrupted"
             : `${results.length} ${results.length === 1 ? "car" : "cars"}`}
           {dated && ` · ${days} ${days === 1 ? "day" : "days"}`}
-          {checking && fleet.length > 0 && " · Checking availability…"}
-          {results.length > 0 && (
+          {checking && fleet.length > 0 && (
+            <> · <BusyMark /> Checking availability…</>
+          )}
+          {results.length > 0 && !checking && (
             <>
-              {live && dated && !failed
+              {live && dated && availability === "ready"
                 ? " · Trip totals include taxes and fees"
                 : " · Daily rates before taxes and fees"}
               {live && !dated && " · Choose dates for trip totals"}
@@ -268,7 +271,7 @@ export function Collection() {
         <p className={browse.issue} role="status">
           We couldn’t verify availability for these dates.{" "}
           <Link href={request} className="dx-textlink">
-            Ask our team to check <Arrow />
+            Ask our team to check <LinkArrow />
           </Link>
         </p>
       )}
@@ -299,11 +302,11 @@ export function Collection() {
           </InventoryGrid>
           <aside className={styles.followup}>
             <div>
-              <h2>Looking for something else?</h2>
+              <h2>Looking for a specific car?</h2>
               <p>We can check other Miami fleets for your dates.</p>
             </div>
             <Link href={request} className="dx-pill">
-              Ask the concierge <Arrow />
+              Ask the concierge <LinkArrow />
             </Link>
           </aside>
         </>
@@ -313,19 +316,18 @@ export function Collection() {
             {timedOut || !fleet.length ? (
               <>
                 <h2>
-                  Let’s check <em>again.</em>
+                  {timedOut ? "Prices" : "Miami listings"} <em>unavailable.</em>
                 </h2>
                 <p>
                   {timedOut
-                    ? "We couldn’t reach the pricing service. Your dates are saved."
-                    : "We couldn’t load the Miami collection."}{" "}
-                  Try again or have our team check for you.
+                    ? "Your dates are saved. Our team can check the price for you."
+                    : "We couldn’t load the collection. Our team can check availability for you."}
                 </p>
                 <a className="dx-primary" href={href("/miami", { scenario: "" })}>
                   Try again <Arrow />
                 </a>
                 <Link className="dx-textlink" href={request}>
-                  Ask our team <Arrow />
+                  Ask our team <LinkArrow />
                 </Link>
               </>
             ) : (
@@ -333,27 +335,21 @@ export function Collection() {
                 <h2>
                   {unavailable ? (
                     <>
-                      Another <em>weekend?</em>
+                      Try different <em>dates.</em>
                     </>
                   ) : (
                     <>
-                      Still want <em>that car?</em>
+                      No matching <em>cars.</em>
                     </>
                   )}
                 </h2>
                 <p>
                   {unavailable ? (
-                    "No cars match these dates. Try different dates or let us check other Miami fleets."
+                    "No cars match these dates. We can check other Miami fleets for you."
                   ) : (
                     <>
-                      No match
-                      {requested && (
-                        <>
-                          {" "}
-                          for <strong>{requested}</strong>
-                        </>
-                      )}{" "}
-                      in the {supplier.name} collection. We can check with other Miami partners for you.
+                      We couldn’t find {requested ? <strong>{requested}</strong> : "a car"} in the{" "}
+                      {supplier.name} collection. We can ask other Miami rental partners.
                     </>
                   )}
                 </p>
@@ -365,7 +361,7 @@ export function Collection() {
                       search.requestDraft.current = preference.slice(0, 120);
                   }}
                 >
-                  {requested ? "Ask about this car" : "Ask the concierge"} <Arrow />
+                  {requested ? "Ask about this car" : "Ask the concierge"} <LinkArrow />
                 </Link>
               </>
             )}

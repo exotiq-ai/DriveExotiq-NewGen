@@ -243,21 +243,23 @@ export function MiamiProvider({
 
   return (
     <Miami.Provider value={value}>
-      {mode === "preview" && !live && (
-        <p className="dx-alert">
-          {sample ? "Sample collection · Booking is disabled" : "Team preview · Booking opens the live Exotiq site"}
-        </p>
-      )}
-      {ephemeral && (
-        <p className="dx-alert" role="status">
-          Device storage is off. Email your picks to keep them after leaving this page.
-        </p>
-      )}
-      {(from || to) && !dated && (
-        <p className="dx-alert" role="status">
-          Those dates are no longer valid. Choose new dates to plan this trip.
-        </p>
-      )}
+      <div className="dx-alerts">
+        {mode === "preview" && !live && (
+          <p className="dx-alert">
+            {sample ? "Sample collection · Booking is disabled" : "Team preview · Booking opens the live Exotiq site"}
+          </p>
+        )}
+        {ephemeral && (
+          <p className="dx-alert" role="status">
+            Device storage is off. Email your picks to keep them after leaving this page.
+          </p>
+        )}
+        {(from || to) && !dated && (
+          <p className="dx-alert" role="status">
+            Those dates are no longer valid. Choose new dates to plan this trip.
+          </p>
+        )}
+      </div>
       {children}
     </Miami.Provider>
   );

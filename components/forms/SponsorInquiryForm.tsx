@@ -11,7 +11,7 @@ import { useRef, useState } from "react";
 import Input from "@/components/ui/Input";
 import Select from "@/components/ui/Select";
 import Textarea from "@/components/ui/Textarea";
-import Button from "@/components/ui/Button";
+import { SubmitAction } from "@/components/ui/SubmitAction";
 import {
   sponsorInquirySchema,
   SponsorInquiryData,
@@ -218,15 +218,11 @@ export default function SponsorInquiryForm({
       </div>
 
       <div className="pt-2">
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          className="w-full sm:w-auto"
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? "Sending…" : "Start a sponsorship conversation"}
-        </Button>
+        <SubmitAction
+          pending={isSubmitting}
+          progress={isFormPreview ? "Checking details…" : "Sending…"}
+          label="Send sponsorship inquiry"
+        />
         {submitError && (
           <p className="mt-3 text-sm text-papaya" role="alert">
             Something didn&rsquo;t go through. Try again?

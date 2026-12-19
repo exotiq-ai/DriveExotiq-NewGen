@@ -10,6 +10,7 @@ import { formatDay } from "@/lib/miami/dates";
 import { floridaBooking, floridaListings, type FloridaListing, type TampaCar } from "@/lib/miami/florida";
 import { handoffLink } from "@/lib/miami/handoff";
 import { startingRate } from "@/lib/miami/quotes";
+import { BusyMark, LinkArrow, NavigationProgress } from "./ActionFeedback";
 import { DatePicker } from "./DatePicker";
 import { InventoryGrid, useInventoryPage } from "./InventoryGrid";
 import { FleetImage } from "./FleetImage";
@@ -76,16 +77,18 @@ function PickupReview({ listing, close }: { listing: FloridaListing; close: () =
           {!location?.missing && <strong className={f.rate}>{startingRate(car) || "Price on request"}</strong>}
           <p id="pickup-note">
             {location?.missing
-              ? "This car is no longer listed. Choose another car or ask us to check other options."
+              ? "This car is no longer listed. We can look for a similar one."
               : location && !pickup
-                ? "We couldn’t verify the pickup city. Confirm it with the operator before you book."
-                : "Confirm the exact pickup point or any delivery with the operator. Check availability and the final price on Exotiq before requesting a reservation."}
+                ? "We couldn’t verify the pickup city. Confirm it with the rental partner before you book."
+                : "Confirm the pickup address or delivery with the rental partner. Check availability and the final price on Exotiq before requesting a reservation."}
           </p>
           {!location ? (
-            <button className="dx-primary" type="button" disabled>Checking pickup…</button>
+            <button className="dx-primary" type="button" disabled aria-busy="true">
+              Checking pickup… <BusyMark />
+            </button>
           ) : location.missing ? (
             <Link className="dx-primary" href={href("/request-city")}>
-              Ask the concierge
+              Ask the concierge <LinkArrow />
             </Link>
           ) : destination ? (
             <a
@@ -100,11 +103,11 @@ function PickupReview({ listing, close }: { listing: FloridaListing; close: () =
             </a>
           ) : city === "Miami" ? (
             <Link className="dx-primary" href={href("/miami/" + car.slug)}>
-              Review Miami trip <Icon name="arrow" />
+              Review Miami trip <LinkArrow />
             </Link>
           ) : (
             <Link className="dx-primary" href={href("/request-city")}>
-              Ask the concierge
+              Ask the concierge <LinkArrow />
             </Link>
           )}
           {preview && destination && <small>Opens live Exotiq. Stop before submitting a reservation.</small>}
@@ -142,6 +145,7 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
   const countFor = (city: (typeof cities)[number]) =>
     city === "All Florida" ? fleet.length : fleet.filter((item) => item.city === city).length;
   const dated = Boolean(start && end);
+  const checking = dated && !miamiPaused && filter !== "Tampa" && search.availability === "loading";
   const ready = !miamiFailed && !tampaFailed && (!dated || !["loading", "error"].includes(search.availability));
   if (miamiPaused && tampaPaused) {
     return (
@@ -149,10 +153,10 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
         <h1 className="dx-title">
           Florida <em className={s.collectionAccent}>collection</em>
         </h1>
-        <div className={s.panel}>
+        <div className={`${s.panel} ${s.message}`}>
           <p>Miami and Tampa listings are temporarily paused. Our concierge can check your city and dates.</p>
           <Link className="dx-primary" href={request}>
-            Ask the concierge <Icon name="arrow" />
+            Ask the concierge <LinkArrow />
           </Link>
         </div>
       </section>
@@ -162,10 +166,10 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
     <div className={`dx-wrap ${s.page}`}>
       <div className={f.top}>
         <Link href={href("/", { city: "florida" })} className="dx-textlink">
-          <Icon name="back" /> Change location
+          <Icon name="back" /> Change location <NavigationProgress />
         </Link>
         <Link href={request} className="dx-textlink">
-          Request a city <Icon name="arrow" />
+          Request a city <LinkArrow />
         </Link>
       </div>
       <div className={s.heading}>
@@ -174,7 +178,7 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
         </h1>
       </div>
       <p className={f.intro}>
-        Each car shows its pickup area. Delivery to another city requires confirmation.
+        Pickup areas are shown on each car. Confirm delivery to another city before booking.
       </p>
       {pausedMarkets.length > 0 ? (
         <div className={f.cities}>
@@ -183,7 +187,7 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
             className="dx-textlink"
             href={href(miamiPaused ? "/miami/concierge" : "/request-city?city=tampa")}
           >
-            Ask about {miamiPaused ? "Miami" : "Tampa"} <Icon name="arrow" />
+            Ask about {miamiPaused ? "Miami" : "Tampa"} <LinkArrow />
           </Link>
         </div>
       ) : (
@@ -211,7 +215,7 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
           <input
             type="search"
             aria-label="Search Florida cars"
-            placeholder="Search make, model or color"
+            placeholder="Make, model or color"
             value={query}
             maxLength={48}
             autoComplete="off"
@@ -261,8 +265,8 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
       </div>
       <div className={s.summary}>
         <p role="status">
-          {results.length} {results.length === 1 ? "car" : "cars"} · Daily rates before taxes and fees. Check
-          availability on Exotiq.
+          {results.length} {results.length === 1 ? "car" : "cars"} · Daily rates before taxes and fees.{" "}
+          {checking ? <><BusyMark /> Checking Miami availability…</> : "Check availability on Exotiq."}
         </p>
         {start && (
           <button type="button" className="dx-textlink" onClick={() => setDates("", "")}>
@@ -302,12 +306,12 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
                     priority={index === 0 && !query && !sort && filter === "All Florida"}
                     sizes="(max-width: 560px) 90vw, (max-width: 850px) 44vw, 30vw"
                   />
-                  <PickupBadge area={city} pickup={car.pickup} />
                 </span>
                 <span className={s.name}>
                   {car.brand} <strong>{car.model}</strong>
                   {details && <span className={s.color}> · {details}</span>}
                 </span>
+                <PickupBadge area={city} pickup={car.pickup} />
                 <span className={s.money}>
                   <strong>{startingRate(car) || "Price on request"}</strong>
                   <Icon name="arrow" />
@@ -318,11 +322,11 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
         })}
       </InventoryGrid>
       {!results.length && (
-        <div className={s.panel}>
+        <div className={`${s.panel} ${s.message}`}>
           <h2>No matching cars{filter !== "All Florida" ? " in " + filter : ""}.</h2>
-          <p>Try changing your search or ask the concierge to check your city.</p>
+          <p>Try a different model or ask us to check another city.</p>
           <Link href={request} className="dx-textlink">
-            Request a city <Icon name="arrow" />
+            Request a city <LinkArrow />
           </Link>
         </div>
       )}

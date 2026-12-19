@@ -1,7 +1,7 @@
 import type { MiamiCar } from "@/lib/miami/catalog";
 import { isRemoved, tripDays } from "@/lib/miami/quotes";
 
-// Only these Miami listings can fill editorial slots. Never backfill from the
+// Only these Miami listings can fill featured slots. Never backfill from the
 // rest of the feed while the overlapping ARK calendars are unverified.
 export const featured: readonly string[] = [
   "mclaren-765lt",
@@ -37,10 +37,23 @@ type Search = Parameters<typeof isRemoved>[1] & {
   end: string;
 };
 
-export function editorialPicks(search: Search) {
+function eligibleForTrip(search: Search) {
   const days = tripDays(search);
   const eligible = (car: Listing) =>
     !isRemoved(car, search) && !search.busy.includes(car.id) && (!days || days >= car.minDays);
+  return { days, eligible };
+}
+
+// The 570S is a specific Journal pick, not a new homepage or Garage fallback.
+// The homepage has only the ID and minimum stay for this listing.
+export function journalCarId(search: Search, id: string) {
+  if (id !== "mclaren-570s-spider" && !featured.includes(id)) return;
+  const car = (search.inventory ?? search.cars).find((car) => car.id === id);
+  return car && eligibleForTrip(search).eligible(car) ? id : undefined;
+}
+
+export function editorialPicks(search: Search) {
+  const { days, eligible } = eligibleForTrip(search);
   const count = (search.inventory ?? search.cars).filter(eligible).length;
   const picks = search.cars.filter((car) => featured.includes(car.id) && eligible(car));
   return { days, count, picks };

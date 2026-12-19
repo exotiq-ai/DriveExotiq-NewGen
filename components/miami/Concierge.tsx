@@ -15,6 +15,9 @@ import { usePickup } from "@/components/miami/usePickup";
 import { VehicleCard } from "./VehicleCard";
 import { FleetImage } from "./FleetImage";
 import { DatePicker } from "./DatePicker";
+import { BusyMark, LinkArrow } from "./ActionFeedback";
+import { Icon } from "./Icon";
+import { SubmitAction } from "@/components/ui/SubmitAction";
 import { Arrow, EmailField, useScreen, useSubmission } from "./GuestForm";
 import { requestedCar } from "./guest";
 import s from "./Guest.module.css";
@@ -104,6 +107,7 @@ function Request({
   const [person, setPerson] = useState(false);
   const [name, setName] = useState("");
   const [channel, setChannel] = useState<keyof typeof channels>("email");
+  const replyBy = channel === "phone" ? "phone" : channels[channel].toLowerCase();
   const [email, setEmail] = useState("");
   const [phone, setPhone] = useState("");
   const [reply, setReply] = useState<{
@@ -123,6 +127,16 @@ function Request({
   const requested = location?.missing ? undefined : listing;
   const unavailable = !!match && !requested;
   const listedPickup = location?.pickup && `Listed pickup in ${location.pickup.city}, ${location.pickup.state}`;
+  // Keep the photo and title steady while the guest types. Matching and
+  // submission above and below always use the current value, even on Enter.
+  const [editing, setEditing] = useState<{
+    car?: MiamiCar;
+    pickup?: string | null;
+    loading: boolean;
+  }>();
+  const featured = editing ? editing.car : requested;
+  const featuredPickup = editing ? editing.pickup : listedPickup;
+  const checkingPickup = editing ? editing.loading : location === undefined;
   // Range separators vary across browser and server ICU versions.
   const dates =
     start && end
@@ -321,8 +335,8 @@ function Request({
                 : reply.pending
                   ? "Your inquiry is saved. Your email receipt may be delayed. There’s no need to submit again."
                   : cityRequest
-                    ? "We’ll check our network for your city and dates, then let you know what we find. Check your inbox for a copy of your request."
-                    : "Check your inbox for a copy of your inquiry. We’ll check availability and the full trip total with our partners, then follow up by your preferred method."}
+                    ? `Check your inbox for a copy. We’ll ask local partners what’s available for your dates and reply by ${replyBy}.`
+                    : `Check your inbox for a copy. We’ll ask our partners about availability and the full trip total, then reply by ${replyBy}.`}
             </p>
             <small>This inquiry is for assistance only. No car has been reserved and no payment has been taken.</small>
             {!reply.preview && (
@@ -343,7 +357,7 @@ function Request({
               </button>
             )}
             <Link className="dx-textlink" href={href(cityRequest && !miami.sample ? "/florida" : "/miami")}>
-              {cityRequest && !miami.sample ? "Explore Florida" : "Explore Miami"} <Arrow />
+              {cityRequest && !miami.sample ? "Explore Florida" : "Explore Miami"} <LinkArrow />
             </Link>
           </div>
           <div className={s.box + " " + s.stack}>
@@ -362,7 +376,7 @@ function Request({
             </div>
             <div className={s.line}>
               <small>Similar cars</small>
-              {flexible ? "Welcome" : "Exact choice only"}
+              {flexible ? "Yes" : "Exact choice only"}
             </div>
             {notes && <small>{notes}</small>}
             {!reply.preview && reply.requestId && (
@@ -380,8 +394,8 @@ function Request({
           <Link className={s.back} href={cityRequest ? href("/", { city: "other" }) : href("/miami")}>
             <Arrow back /> {cityRequest ? "Change location" : "Miami collection"}
           </Link>
-          <div className={cityRequest ? s.split + " " + s.cityRequest : s.split}>
-            <div className={s.stack}>
+          <div className={`${s.split} ${cityRequest ? s.cityRequest : s.request}`}>
+            <div className={s.intro}>
               <div>
                 <div className="dx-kicker">Drive Exotiq · Concierge</div>
                 <h1 tabIndex={-1} className="dx-title">
@@ -389,19 +403,52 @@ function Request({
                     <>
                       Request a <em>city</em>
                     </>
+                  ) : featured ? (
+                    <>
+                      {featured.brand} <em>{featured.model}</em>
+                    </>
                   ) : (
                     <>
-                      What would you <em>love to drive?</em>
+                      What would you <em>like to drive?</em>
                     </>
                   )}
                 </h1>
               </div>
+              {featured && (
+                <figure className={s.selection}>
+                  <div className={s.photo}>
+                    <FleetImage
+                      key={featured.id}
+                      car={featured}
+                      sizes="(max-width: 800px) 35vw, 43vw"
+                      priority
+                    />
+                  </div>
+                  <figcaption className={s.caption}>
+                    <div>
+                      {[listingDetails(featured), startingRate(featured)].filter(Boolean).join(" · ")}
+                      {!miami.sample && (
+                        <small role="status" className={s.pickup}>
+                          {checkingPickup ? (
+                            <><BusyMark /> Checking pickup…</>
+                          ) : featuredPickup || "Pickup location on request"}
+                        </small>
+                      )}
+                    </div>
+                    <Link className="dx-textlink" href={href("/miami/" + featured.id)}>
+                      View car and pricing <LinkArrow />
+                    </Link>
+                  </figcaption>
+                </figure>
+              )}
               <p>
                 {cityRequest
-                  ? "Tell us where you’d like to pick up your car and what you’d love to drive. We’ll check our network of rental partners and follow up with you."
+                  ? "Tell us your pickup city and preferred car. We’ll check your dates with local rental partners and get back to you."
                   : person
-                    ? "Review your details before passing them to a person on the Drive Exotiq team."
-                    : "Tell us what you have in mind, even if you didn’t see it in the Miami collection."}
+                    ? "Review your details before sending them to our team."
+                    : featured
+                      ? "We’ll check availability, pricing and delivery for your dates."
+                      : "We can check availability, pricing and delivery, even for cars outside the Miami collection."}
               </p>
               {local && preview && (
                 <div className={s.box + " " + s.stack}>
@@ -471,8 +518,8 @@ function Request({
                 </small>
               ) : (
                 <small>
-                  Drive Exotiq can help with cars, dates and delivery. Sending an inquiry doesn’t request a
-                  reservation.{!miami.sample && " To book, choose a car and continue to Exotiq."}
+                  Sending an inquiry doesn’t request a reservation.
+                  {!miami.sample && " To book, choose a car and continue to Exotiq."}
                 </small>
               )}
             </div>
@@ -480,7 +527,7 @@ function Request({
               method="post"
               onSubmit={submit}
               aria-label={cityRequest ? "City request" : "Miami concierge inquiry"}
-              className={s.box}
+              className={s.inquiry}
             >
               <fieldset disabled={pending} className={s.stack}>
                 {cityRequest && (
@@ -516,27 +563,14 @@ function Request({
                   <input
                     required
                     maxLength={120}
-                    placeholder="Try Ferrari 488 Spider"
+                    autoComplete="off"
+                    placeholder="Ferrari 488 Spider"
                     value={preference}
+                    onFocus={() => setEditing({ car: requested, pickup: listedPickup, loading: location === undefined })}
+                    onBlur={() => setEditing(undefined)}
                     onChange={(e) => setPreference(e.target.value)}
                   />
                 </label>
-                {requested && (
-                  <div className={s.listing}>
-                    <FleetImage car={requested} width={70} height={44} />
-                    <div>
-                      <small>
-                        {[requested.name, listingDetails(requested), startingRate(requested)].filter(Boolean).join(" · ")}
-                      </small>
-                      {listedPickup && <div>{listedPickup}</div>}
-                      <div>
-                        <Link className="dx-textlink" href={href("/miami/" + requested.id)}>
-                          View car and pricing <Arrow />
-                        </Link>
-                      </div>
-                    </div>
-                  </div>
-                )}
                 {unavailable && (
                   <small role="status">
                     This listing is unavailable. Choose another car or let us look for a similar one.
@@ -547,11 +581,14 @@ function Request({
                 )}
                 <label className={s.field}>
                   {cityRequest ? "Pickup or delivery" : "Pickup area or delivery"}
-                  <select value={pickup} onChange={(e) => setPickup(e.target.value)}>
-                    {pickupOptions.map((place) => (
-                      <option key={place}>{place}</option>
-                    ))}
-                  </select>
+                  <span className={s.select}>
+                    <select value={pickup} onChange={(e) => setPickup(e.target.value)}>
+                      {pickupOptions.map((place) => (
+                        <option key={place}>{place}</option>
+                      ))}
+                    </select>
+                    <Icon name="next" />
+                  </span>
                 </label>
                 {!cityRequest && !deliveryRequests.includes(pickup) && (
                   <small>We’ll confirm your preferred pickup location and any additional fee.</small>
@@ -566,7 +603,7 @@ function Request({
                   Anything else? · Optional
                   <input
                     maxLength={140}
-                    placeholder="A convertible would be ideal"
+                    placeholder={requested ? "Will two carry-ons fit?" : "A convertible would be ideal"}
                     value={notes}
                     onChange={(e) => setNotes(e.target.value)}
                   />
@@ -588,22 +625,25 @@ function Request({
                   </label>
                   <label className={s.field}>
                     How should we reply?
-                    <select
-                      value={channel}
-                      onChange={(e) => setChannel(e.target.value as keyof typeof channels)}
-                    >
-                      {Object.entries(channels).map(([key, label]) => (
-                        <option key={key} value={key}>
-                          {label}
-                        </option>
-                      ))}
-                    </select>
+                    <span className={s.select}>
+                      <select
+                        value={channel}
+                        onChange={(e) => setChannel(e.target.value as keyof typeof channels)}
+                      >
+                        {Object.entries(channels).map(([key, label]) => (
+                          <option key={key} value={key}>
+                            {label}
+                          </option>
+                        ))}
+                      </select>
+                      <Icon name="next" />
+                    </span>
                   </label>
                 </div>
                 <EmailField value={email} onChange={setEmail} />
                 <small>
                   {preview ? "In the live service, we send" : "We send"} one email receipt per inquiry. Our
-                  team follows up by {channel === "phone" ? "phone" : channels[channel].toLowerCase()}.
+                  team follows up by {replyBy}.
                 </small>
                 {channel !== "email" && (
                   <label className={s.field}>
@@ -629,30 +669,19 @@ function Request({
                     {error}
                   </div>
                 )}
-                {start && end ? (
-                  <button type="submit" className={"dx-primary " + s.cta}>
-                    {pending
-                      ? "Checking details…"
-                      : preview
-                        ? "Preview inquiry"
-                        : cityRequest
-                          ? "Send city request"
-                          : "Send inquiry"}{" "}
-                    <Arrow />
-                  </button>
-                ) : (
-                  <button
-                    className={"dx-primary " + s.cta}
-                    type="button"
-                    onClick={(e) =>
-                      e.currentTarget.form
-                        ?.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')
-                        ?.click()
-                    }
-                  >
-                    Add trip dates <Arrow />
-                  </button>
-                )}
+                <SubmitAction
+                  className={"dx-primary " + s.cta}
+                  pending={pending}
+                  progress={preview ? "Checking details…" : "Sending…"}
+                  label={preview ? "Preview inquiry" : cityRequest ? "Send city request" : "Send inquiry"}
+                  prerequisite={start && end ? undefined : {
+                    label: "Add trip dates",
+                    icon: <Icon name="date" />,
+                    onClick: (event) => event.currentTarget.form
+                      ?.querySelector<HTMLButtonElement>('button[aria-haspopup="dialog"]')
+                      ?.click(),
+                  }}
+                />
               </fieldset>
             </form>
           </div>

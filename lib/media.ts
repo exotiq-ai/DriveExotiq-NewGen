@@ -3,11 +3,14 @@ export type MediaKind = "hero" | "road" | "pair" | "film";
 // Keep the server preload and the picture element on exactly the same source.
 export const heroPortrait =
   "/media/v3/hero-portrait-540.avif 540w, /media/v3/hero-portrait-720.avif 720w, /media/v3/hero-portrait-1080.avif 1080w";
+export const heroSquare =
+  "/media/v4/hero-square-540.avif 540w, /media/v4/hero-square-720.avif 720w, /media/v4/hero-square-1080.avif 1080w";
 export const heroLandscape =
   "/media/v3/hero-landscape-960.avif 960w, /media/v3/hero-landscape-1440.avif 1440w, /media/v3/hero-landscape-1920.avif 1920w, /media/v3/hero-landscape-2560.avif 2560w";
 
 export type MediaPreferences = {
   mobile: boolean;
+  loopHero?: boolean;
   saveData?: boolean;
   effectiveType?: string;
 };
@@ -30,6 +33,12 @@ export function selectMediaSource(
 ) {
   const slow = isSlowConnection(preferences);
   if (kind === "hero") {
+    if (preferences.loopHero) {
+      if (!preferences.mobile) return "/media/v4/hero-landscape-1080.mp4";
+      return slow || !preferences.effectiveType
+        ? "/media/v4/hero-square-720.mp4"
+        : "/media/v4/hero-square-1080.mp4";
+    }
     if (!preferences.mobile) return "/media/v3/hero-landscape-1080.mp4";
     return slow || !preferences.effectiveType
       ? "/media/v3/hero-portrait-720.mp4"

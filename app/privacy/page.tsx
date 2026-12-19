@@ -107,52 +107,54 @@ export default function PrivacyPage() {
       <h2>Article III: How We Share Your Information</h2>
 
       <h3>Service Providers</h3>
-      <table>
-        <thead>
-          <tr>
-            <th>Provider</th>
-            <th>Purpose</th>
-            <th>Data Shared</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>Meta</td>
-            <td>Consented advertising measurement</td>
-            <td>Page views, confirmed inquiry categories and browser/advertising identifiers</td>
-          </tr>
-          <tr>
-            <td>Cloudflare Web Analytics</td>
-            <td>Cookieless page-load and performance reporting</td>
-            <td>Page and browser information, performance timing metrics</td>
-          </tr>
-          <tr>
-            <td>PostHog</td>
-            <td>Consented page views and selected interaction analytics</td>
-            <td>Page views, interaction categories and device information</td>
-          </tr>
-          <tr>
-            <td>Supabase</td>
-            <td>Database</td>
-            <td>Submitted applications, waitlist entries and inquiries</td>
-          </tr>
-          <tr>
-            <td>Resend</td>
-            <td>Email</td>
-            <td>Contact details and submission information used in notifications</td>
-          </tr>
-          <tr>
-            <td>GoHighLevel</td>
-            <td>SMS delivery, CRM</td>
-            <td>Phone number, messages, consent</td>
-          </tr>
-          <tr>
-            <td>Twilio</td>
-            <td>SMS infrastructure</td>
-            <td>Phone number, messages</td>
-          </tr>
-        </tbody>
-      </table>
+      <div role="region" aria-label="Service providers" tabIndex={0} className="legal-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Provider</th>
+              <th>Purpose</th>
+              <th>Data Shared</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>Meta</td>
+              <td>Consented advertising measurement</td>
+              <td>Page views, confirmed inquiry categories and browser/advertising identifiers</td>
+            </tr>
+            <tr>
+              <td>Cloudflare Web Analytics</td>
+              <td>Cookieless page-load and performance reporting</td>
+              <td>Page and browser information, performance timing metrics</td>
+            </tr>
+            <tr>
+              <td>PostHog</td>
+              <td>Consented page views and selected interaction analytics</td>
+              <td>Page views, interaction categories and device information</td>
+            </tr>
+            <tr>
+              <td>Supabase</td>
+              <td>Database</td>
+              <td>Submitted applications, waitlist entries and inquiries</td>
+            </tr>
+            <tr>
+              <td>Resend</td>
+              <td>Email</td>
+              <td>Contact details and submission information used in notifications</td>
+            </tr>
+            <tr>
+              <td>GoHighLevel</td>
+              <td>SMS delivery, CRM</td>
+              <td>Phone number, messages, consent</td>
+            </tr>
+            <tr>
+              <td>Twilio</td>
+              <td>SMS infrastructure</td>
+              <td>Phone number, messages</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <h3>SMS Consent</h3>
       <p>

@@ -11,13 +11,16 @@ const RENTAL_TITLE = "Luxury and exotic car rentals in Miami";
 const DESCRIPTION = miami
   ? "Discover luxury and exotic car rentals in Miami. Compare daily rates, save favorites and continue to Exotiq to request a reservation."
   : "Good cars. Better company. Join the Drive Exotiq community for sunrise drives, stories from the road, and exotic car rentals coming soon at exotiq.rent.";
+const social = miami
+  ? { title: "Drive Exotiq — The car, the city, your moment.", description: DESCRIPTION }
+  : { title: "Drive Exotiq — The road is calling.", description: DESCRIPTION };
+
 export const metadata: Metadata = {
   title: miami ? RENTAL_TITLE : "Good Cars. Better Company.",
   description: DESCRIPTION,
   alternates: { canonical: "/" },
   openGraph: {
-    title: "Drive Exotiq — The road is calling.",
-    description: DESCRIPTION,
+    ...social,
     url: "/",
     type: "website",
     images: [
@@ -31,8 +34,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Drive Exotiq — The road is calling.",
-    description: DESCRIPTION,
+    ...social,
     images: ["/media/v2/hero-og.jpg"],
   },
 };

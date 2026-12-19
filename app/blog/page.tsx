@@ -5,12 +5,13 @@ import EditorialImage from "@/components/EditorialImage";
 import Link from "next/link";
 import Header from "@/components/layout/Header";
 import Footer from "@/components/layout/Footer";
+import { getMiamiMode } from "@/lib/miami/config";
 import { getAllPosts } from "@/lib/blog";
 
 export const metadata: Metadata = pageMetadata({
   title: "The Journal · Car stories and driving routes",
   description:
-    "The Drive Exotiq journal. Stories about the cars, the roads, the places, and the people who make the drive worth taking.",
+    "Drive Lookout Mountain above Golden, follow the causeway to Key Biscayne and meet the Audi S8 that took us from Denver to Miami.",
   alternates: { canonical: "/blog" },
 }, "/media/s8-desert-vista.webp");
 export default function BlogIndex() {
@@ -23,15 +24,14 @@ export default function BlogIndex() {
       <Header />
       <main id="main-content" className="ed-page">
         <section className="ed-wrap ed-journal-hero">
-          <p className="ed-kicker">Drive Exotiq / Field notes</p>
           <h1 className="ed-journal-title">The Journal.</h1>
           <div className="ed-journal-deck">
-            <p className="ed-lead">
-              Notes from the road.
-              <br />
-              Thoughts from the garage.
-            </p>
-            <p className="ed-story-meta">Cars / Places / People</p>
+            <p className="ed-lead">A morning in the Rockies, a day in Miami and the Audi that took us between them.</p>
+            {getMiamiMode() !== "off" && (
+              <Link href="/#journal" className="ed-link">
+                A day in Miami <span aria-hidden="true">↗</span>
+              </Link>
+            )}
           </div>
         </section>
         <div className="ed-wrap">
@@ -52,7 +52,7 @@ export default function BlogIndex() {
               </Link>
               <div>
                 <p className="ed-story-meta">
-                  Featured story / {featured.category} / {featured.readTime}
+                  {featured.category} · {featured.readTime}
                 </p>
                 <h2 className="ed-heading">
                   <Link href={`/blog/${featured.slug}`}>{featured.title}</Link>
@@ -66,8 +66,7 @@ export default function BlogIndex() {
           ) : (
             <div className="ed-section">
               <p className="ed-lead">
-                The first stories are taking shape. Join the invitation list to
-                stay close.
+                Join us for a sunrise drive.
               </p>
               <Link className="ed-link" href="/apply?interest=drives">
                 Request your invite <span aria-hidden="true">↗</span>
@@ -79,19 +78,16 @@ export default function BlogIndex() {
           <section className="ed-paper ed-section">
             <div className="ed-wrap">
               <div className="ed-section-top">
-                <p className="ed-kicker">Keep reading</p>
-                <span className="ed-section-number">
-                  The places behind the drive
-                </span>
+                <p className="ed-kicker">Weekend drives</p>
               </div>
               <div>
                 {remaining.map((post, i) => (
                   <article key={post.slug}>
                     <Link className="ed-story-row" href={`/blog/${post.slug}`}>
-                      <span className="ed-section-number">0{i + 2}</span>
+                      <span className="ed-section-number">0{i + 1}</span>
                       <div>
                         <p className="ed-story-meta">
-                          {post.category} / {post.readTime}
+                          {post.readTime}
                         </p>
                         <h2>{post.title}</h2>
                       </div>
@@ -107,9 +103,7 @@ export default function BlogIndex() {
         <section className="ed-close">
           <div className="ed-wrap">
             <h2 className="ed-heading">
-              A story is better
-              <br />
-              <em>when you’re in it.</em>
+              Join a <em>sunrise drive.</em>
             </h2>
             <Link href="/apply?interest=drives" className="ed-button">
               Request your invite <span aria-hidden="true">↗</span>

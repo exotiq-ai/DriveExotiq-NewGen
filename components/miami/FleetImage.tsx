@@ -3,6 +3,7 @@
 import Image from "next/image";
 import { memo, useCallback, useState } from "react";
 import type { MiamiCar } from "@/lib/miami/catalog";
+import styles from "./Collection.module.css";
 
 type Props = {
   car: Pick<MiamiCar, "image">;
@@ -17,6 +18,8 @@ export const FleetImage = memo(function FleetImage({
 }: Props) {
   const [failed, setFailed] = useState("");
   const [original, setOriginal] = useState("");
+  const [loaded, setLoaded] = useState("");
+  const ready = useCallback(() => setLoaded(photo), [photo]);
   // Next Image resets img.src when its error handler changes.
   const retry = useCallback(() => {
     if (original === photo) setFailed(photo);
@@ -24,13 +27,19 @@ export const FleetImage = memo(function FleetImage({
   }, [original, photo]);
   if (failed === photo) return <span className="dx-photo-unavailable">Photo unavailable</span>;
   return (
-    <Image
-      src={photo}
-      alt={alt}
-      priority={priority}
-      {...("sizes" in size ? { fill: true, sizes: size.sizes } : size)}
-      unoptimized={original === photo}
-      onError={retry}
-    />
+    <>
+      {"sizes" in size && loaded !== photo && (
+        <span aria-hidden="true" className={styles.photoLoading} key={photo} />
+      )}
+      <Image
+        src={photo}
+        alt={alt}
+        priority={priority}
+        {...("sizes" in size ? { fill: true, sizes: size.sizes } : size)}
+        unoptimized={original === photo}
+        onLoad={"sizes" in size ? ready : undefined}
+        onError={retry}
+      />
+    </>
   );
 });

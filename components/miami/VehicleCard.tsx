@@ -5,7 +5,7 @@ import { FleetImage } from "./FleetImage";
 import { PickupBadge } from "./PickupBadge";
 import { TripPrice } from "./TripPrice";
 import Link from "next/link";
-import Arrow from "@/components/ui/Arrow";
+import { LinkArrow } from "./ActionFeedback";
 import { listingDetails, type MiamiCar } from "@/lib/miami/catalog";
 import { isRemoved } from "@/lib/miami/quotes";
 import { useMiami } from "./MiamiProvider";
@@ -23,7 +23,7 @@ export function SaveCar({ car }: { car: MiamiCar }) {
       aria-pressed={active}
       onClick={() => toggleSaved(car.id)}
     >
-      <svg viewBox="0 0 24 24" aria-hidden="true" fill={active ? "currentColor" : "none"}>
+      <svg viewBox="0 0 24 24" aria-hidden="true" fill="currentColor">
         <path
           d="M12 21 3 12C-2 5 6 0 12 6 18 0 26 5 21 12Z"
           stroke="currentColor"
@@ -48,19 +48,17 @@ export const VehicleCard = memo(function VehicleCard({ car, readOnly = false, pr
           {removed ? (
             <span>Find a similar car</span>
           ) : (
-            <>
-              <FleetImage car={car} priority={priority} sizes="(max-width: 560px) 90vw, (max-width: 850px) 44vw, 30vw" />
-              {!search.sample && <PickupBadge area="Miami" pickup={car.pickup} />}
-            </>
+            <FleetImage car={car} priority={priority} sizes="(max-width: 560px) 90vw, (max-width: 850px) 44vw, 30vw" />
           )}
         </span>
         <span className={styles.name}>
           {car.brand} <strong>{car.model}</strong>
           {details && <span className={styles.color}> · {details}</span>}
         </span>
+        {!removed && (!search.sample || car.pickup) && <PickupBadge area="Miami" pickup={car.pickup} />}
         <span className={styles.money}>
           <TripPrice car={car} />
-          <Arrow />
+          <LinkArrow className={styles.cardArrow} />
         </span>
       </Link>
       {!readOnly && (!removed || search.saved.includes(car.id)) && <SaveCar car={car} />}

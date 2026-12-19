@@ -96,7 +96,7 @@ export function Arrow({ back = false }: { back?: boolean }) {
       strokeLinecap="round"
       strokeLinejoin="round"
     >
-      <path d={back ? "M20 12H4m7-7-7 7 7 7" : "M6 18 18 6M6 6h12v12"} />
+      <path d={back ? "M20 12H4m7-7-7 7 7 7" : "M3 12h18m-7-7 7 7-7 7"} />
     </svg>
   );
 }
