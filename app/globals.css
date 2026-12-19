@@ -180,6 +180,7 @@
   /* Legal page prose typography — film-toned (shared by all five policies) */
   .legal-prose {
     @apply text-ink-2;
+    overflow-wrap: anywhere;
   }
   .legal-prose h2 {
     @apply mt-10 mb-4 pb-2 border-b border-line font-display text-xl font-semibold tracking-tight-exotiq text-ink;
@@ -205,8 +206,13 @@
   .legal-prose li {
     @apply text-[15px] leading-relaxed text-ink-2;
   }
+  .legal-table {
+    overflow-x: auto;
+    margin-bottom: 1.5rem;
+  }
   .legal-prose table {
-    @apply w-full mb-6 text-sm border border-line rounded-sm overflow-hidden;
+    min-width: 32rem;
+    @apply w-full text-sm border border-line rounded-sm overflow-hidden;
   }
   .legal-prose thead {
     @apply bg-surface;

@@ -7,6 +7,7 @@ import Emblem from "@/components/ui/Emblem";
 import CookieSettingsButton from "@/components/CookieSettingsButton";
 import { useMiami } from "./MiamiProvider";
 import { Icon } from "./Icon";
+import { LinkArrow, NavigationProgress } from "./ActionFeedback";
 
 function Brand() {
   const { href } = useMiami();
@@ -40,14 +41,16 @@ export function MiamiHeader() {
     ? href("/request-city")
     : href("/miami/concierge", { source: path === "/" ? "home" : "concierge" });
   const garage = href("/miami/garage");
+  const current = (url: string) => (url.split(/[?#]/)[0] === path && path !== "/" ? "page" : undefined);
   return (
     <header className="dx-top" id="top">
       <div className="dx-top-inner">
         <Brand />
         <nav aria-label="Main">
           {items.map(([name, url]) => (
-            <Link key={name} href={url}>
+            <Link key={name} href={url} aria-current={current(url)}>
               {name}
+              <NavigationProgress />
             </Link>
           ))}
         </nav>
@@ -55,15 +58,17 @@ export function MiamiHeader() {
           <Link
             className="dx-saved"
             href={garage}
+            aria-current={current(garage)}
             aria-label={garageName + ", " + saved.length + " saved"}
             data-saved={saved.length > 0}
           >
             <Icon name="heart" />
             <span>{garageName}</span>
             {saved.length || null}
+            <NavigationProgress />
           </Link>
-          <Link href={help} className="dx-pill">
-            Concierge <Icon name="arrow" />
+          <Link href={help} className="dx-pill" aria-current={current(help)}>
+            Concierge <LinkArrow />
           </Link>
           <button
             type="button"
@@ -81,7 +86,12 @@ export function MiamiHeader() {
         ref={ref}
         aria-label="Menu"
         onClick={(e) => {
-          if (e.target === ref.current || (e.target as Element).closest("a,button")) ref.current?.close();
+          const target = e.target as Element;
+          // Keep the tapped row visible while its route loads. A hash-only
+          // change doesn't update the pathname, so close that menu here.
+          if (target === ref.current || target.closest("button") || target.closest("a")?.pathname === path) {
+            ref.current?.close();
+          }
         }}
       >
         <div className="dx-drawer">
@@ -92,9 +102,9 @@ export function MiamiHeader() {
             </button>
           </div>
           {[...items, [garageName, garage], ["Concierge", help]].map(([name, url]) => (
-            <Link key={name} href={url}>
+            <Link key={name} href={url} aria-current={current(url)}>
               {name}
-              <Icon name="arrow" />
+              <LinkArrow />
             </Link>
           ))}
           {mode === "preview" && (
@@ -120,7 +130,7 @@ export function MiamiFooter() {
               See you <em>out there.</em>
             </h2>
             <Link href={href("/miami")} className="dx-primary">
-              Explore Miami <Icon name="arrow" />
+              Explore Miami <LinkArrow />
             </Link>
           </div>
         )}

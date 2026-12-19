@@ -36,3 +36,12 @@ test("Save-Data and slow networks select economical explicit and ambient films",
     "/media/v2/telluride-720.mp4",
   );
 });
+
+test("the Miami loop uses the matching landscape and square cuts", () => {
+  const hero = (mobile, effectiveType) =>
+    selectMediaSource("hero", { mobile, effectiveType, loopHero: true });
+  assert.equal(hero(false), "/media/v4/hero-landscape-1080.mp4");
+  assert.equal(hero(true, "4g"), "/media/v4/hero-square-1080.mp4");
+  assert.equal(hero(true, "3g"), "/media/v4/hero-square-720.mp4");
+  assert.equal(hero(true), "/media/v4/hero-square-720.mp4");
+});

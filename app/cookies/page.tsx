@@ -61,27 +61,29 @@ export default function CookiesPage() {
         links lead to completed forms. This stores no visitor identifier or
         form content, and is cleared when analytics consent is withdrawn.
       </p>
-      <table>
-        <thead>
-          <tr>
-            <th>Storage or identifier</th>
-            <th>Purpose</th>
-            <th>Duration</th>
-          </tr>
-        </thead>
-        <tbody>
-          <tr>
-            <td>PostHog in-memory identifier</td>
-            <td>Connects consented interactions within a visit</td>
-            <td>Current page session; cleared on withdrawal</td>
-          </tr>
-          <tr>
-            <td>driveexotiq_campaign_v1 (session storage)</td>
-            <td>Approved source, medium, campaign and audience labels</td>
-            <td>Up to 30 minutes in this tab; cleared on withdrawal</td>
-          </tr>
-        </tbody>
-      </table>
+      <div role="region" aria-label="Cookie purposes and durations" tabIndex={0} className="legal-table">
+        <table>
+          <thead>
+            <tr>
+              <th>Storage or identifier</th>
+              <th>Purpose</th>
+              <th>Duration</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <td>PostHog in-memory identifier</td>
+              <td>Connects consented interactions within a visit</td>
+              <td>Current page session; cleared on withdrawal</td>
+            </tr>
+            <tr>
+              <td>driveexotiq_campaign_v1 (session storage)</td>
+              <td>Approved source, medium, campaign and audience labels</td>
+              <td>Up to 30 minutes in this tab; cleared on withdrawal</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
 
       <h3>Google Analytics (when enabled, requires analytics consent)</h3>
       <p>

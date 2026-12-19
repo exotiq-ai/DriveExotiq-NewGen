@@ -8,10 +8,14 @@ type Connection = EventTarget & { saveData?: boolean; effectiveType?: string };
 
 export default function HomeLoop({
   variant = "road",
+  loopHero = false,
 }: {
   variant?: "hero" | "road" | "pair";
+  loopHero?: boolean;
 }) {
+  const looping = variant !== "hero" || loopHero;
   const ref = useRef<HTMLVideoElement>(null);
+  const resume = useRef<() => void>(() => {});
   const metrics = useRef(createMediaAnalytics(variant, track));
   const [playing, setPlaying] = useState(false);
   const [hasFrame, setHasFrame] = useState(false);
@@ -28,6 +32,7 @@ export default function HomeLoop({
   useEffect(() => {
     const video = ref.current;
     if (!video) return;
+    const phone = window.matchMedia("(max-width: 767px)");
     const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const connection = (navigator as Navigator & { connection?: Connection })
       .connection;
@@ -53,7 +58,8 @@ export default function HomeLoop({
         return video.pause();
       if (!video.getAttribute("src"))
         video.src = selectMediaSource(variant, {
-          mobile: window.matchMedia("(max-width: 767px)").matches,
+          mobile: phone.matches,
+          loopHero,
           saveData: connection?.saveData,
           effectiveType: connection?.effectiveType,
         });
@@ -97,6 +103,16 @@ export default function HomeLoop({
           });
         });
     };
+    resume.current = sync;
+    // On rotation the poster and film need to change framing together.
+    const reframe = () => {
+      video.pause();
+      video.removeAttribute("src");
+      video.load();
+      setHasFrame(false);
+      sync();
+    };
+    if (loopHero) phone.addEventListener("change", reframe);
     observer.observe(video);
     motion.addEventListener("change", sync);
     connection?.addEventListener("change", sync);
@@ -109,13 +125,14 @@ export default function HomeLoop({
       cancelAnimationFrame(decodedFrame);
       cancelAnimationFrame(paintedFrame);
       observer.disconnect();
+      phone.removeEventListener("change", reframe);
       motion.removeEventListener("change", sync);
       connection?.removeEventListener("change", sync);
       document.removeEventListener("visibilitychange", sync);
       document.removeEventListener("site:film-modal", onModal);
       video.pause();
     };
-  }, [variant]);
+  }, [variant, loopHero]);
 
   const label =
     variant === "hero" ? "garage" : variant === "pair" ? "Telluride" : "road";
@@ -127,17 +144,17 @@ export default function HomeLoop({
         ref={ref}
         className={`home-${variant}-video${hasFrame ? " is-playing" : ""}`}
         muted
-        loop={variant !== "hero"}
+        loop={looping}
         playsInline
         preload="none"
         aria-hidden="true"
         onPlaying={() => {
           if (failed.current || completed.current) return ref.current?.pause();
-          metrics.current.play(variant === "hero");
+          metrics.current.play(!looping);
           setPlaying(true);
           setHasFrame(true);
         }}
-        onTimeUpdate={(event) => metrics.current.progress(event.currentTarget.currentTime, event.currentTarget.duration, variant !== "hero")}
+        onTimeUpdate={(event) => metrics.current.progress(event.currentTarget.currentTime, event.currentTarget.duration, looping)}
         onPause={() => setPlaying(false)}
         onEnded={() => {
           metrics.current.complete();
@@ -192,7 +209,7 @@ export default function HomeLoop({
                 setEnded(false);
                 video.currentTime = 0;
               }
-              void video.play().catch(() => setPlaying(false));
+              resume.current();
             }
           }}
         >

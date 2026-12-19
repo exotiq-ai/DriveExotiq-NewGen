@@ -158,9 +158,7 @@ export default async function StoryPage({
         <section className="ed-close">
           <div className="ed-wrap">
             <h2 className="ed-heading">
-              From the page
-              <br />
-              <em>to the road.</em>
+              Join a <em>sunrise drive.</em>
             </h2>
             <Link href="/apply?interest=drives" className="ed-button">
               Request your invite <span aria-hidden="true">↗</span>

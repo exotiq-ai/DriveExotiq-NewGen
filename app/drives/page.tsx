@@ -16,23 +16,23 @@ export const metadata: Metadata = pageMetadata({
 const FAQ = [
   {
     q: "Who are the drives for?",
-    a: "People who love driving. Owners, enthusiasts, and the people building what comes next. Request an invite and tell us a little about yourself and your city.",
+    a: "Anyone who enjoys driving can request an invite. Tell us where you live and what you drive.",
   },
   {
     q: "When is the next drive?",
-    a: "Our proposed rhythm is the last Sunday of the month, at sunrise. The next date and route are being planned. Confirmed details come with your invitation.",
+    a: "We aim for sunrise on the last Sunday of the month. Your invitation will confirm the date and route.",
   },
   {
     q: "What kind of car do I need?",
-    a: "We care about the driver more than the badge. Tell us what you drive when you request your invite.",
+    a: "There’s no required make or model. Let us know what you plan to bring.",
   },
   {
     q: "Is there a membership fee?",
-    a: "There is no membership fee. The drives are how we build the Drive Exotiq community.",
+    a: "No. There’s no membership fee.",
   },
   {
     q: "Where do we meet?",
-    a: "The meet point and route are shared directly with invited drivers once a drive is confirmed.",
+    a: "We send the meeting point and route directly to invited drivers.",
   },
 ];
 export default function DrivesPage() {
@@ -69,7 +69,7 @@ export default function DrivesPage() {
               <div>
                 <h2>A good road. A small group.</h2>
                 <p className="ed-caption">
-                  Sunrise drives. Coffee after. An invitation to be there.
+                  Meet at sunrise. We’ll stop for coffee after the drive.
                 </p>
               </div>
               <div className="ed-invitation-action">
@@ -77,7 +77,7 @@ export default function DrivesPage() {
                   Request your invite <span aria-hidden="true">↗</span>
                 </Link>
                 <p className="ed-invitation-status">
-                  Next date and route being planned.
+                  We’re planning the next route.
                 </p>
               </div>
             </div>
@@ -97,28 +97,15 @@ export default function DrivesPage() {
           <div className="ed-wrap">
             <div className="ed-split">
               <h2 className="ed-heading">
-                Some things are
-                <br />
-                worth <em>getting up for.</em>
+                Why <em>sunrise?</em>
               </h2>
               <div className="ed-stack">
                 <p className="ed-lead">
-                  An empty road before the city wakes. The car you love. People
-                  who understand why.
+                  The roads are quiet, and you’re back in time for the rest of your Sunday.
                 </p>
                 <p className="ed-body">
-                  We keep the drives small so the conversation has room. A
-                  thoughtful route, a sunrise rollout, and somewhere worth
-                  stopping for coffee.
+                  We keep the group small so we can park together and get to know the other drivers over coffee.
                 </p>
-                <div>
-                  <p className="ed-sunday">Next Sunday?</p>
-                  <p className="ed-body">
-                    The next date is being planned. Our proposed rhythm is the
-                    last Sunday of the month. Join the invitation list for
-                    confirmed details.
-                  </p>
-                </div>
               </div>
             </div>
           </div>
@@ -126,23 +113,21 @@ export default function DrivesPage() {
         <section className="ed-paper ed-section">
           <div className="ed-wrap">
             <h2 className="ed-heading">
-              A little less scrolling.
-              <br />
-              <em>A little more driving.</em>
+              Joining <em>a drive.</em>
             </h2>
             <ol className="ed-three">
               {[
                 [
-                  "Make an introduction.",
-                  "Your name, your city, and what you drive. A real person reads every request.",
+                  "Introduce yourself.",
+                  "Send your name, city and the car you’ll bring.",
                 ],
                 [
                   "Look out for your invite.",
-                  "When a drive fits your city, we share the confirmed date, meet point, and route directly.",
+                  "Your invitation includes the date, meeting point and route.",
                 ],
                 [
-                  "Bring your curiosity.",
-                  "Come for the road. Stay for the conversations over coffee. That is the whole idea.",
+                  "Meet the group.",
+                  "We leave at sunrise and finish at a coffee stop.",
                 ],
               ].map(([title, body], i) => (
                 <li className="ed-step" key={title}>
@@ -166,19 +151,15 @@ export default function DrivesPage() {
                 />
               </div>
               <figcaption className="ed-caption">
-                Good company, in any weather. / Telluride, Colorado
+                Ferrari 458 and Audi R8 · Telluride, Colorado
               </figcaption>
             </figure>
             <div className="ed-stack">
               <h2 className="ed-heading">
-                Coffee gets cold.
-                <br />
-                <em>Conversation doesn’t.</em>
+                From <em>Telluride.</em>
               </h2>
               <p className="ed-body">
-                The cars bring us together. The people keep us coming back.
-                Founders, owners, and enthusiasts sharing the road and the
-                stories that follow it.
+                A Ferrari 458 and an Audi R8, parked by the lake. Read about the cars and routes behind our drives.
               </p>
               <Link href="/blog" className="ed-link">
                 Read the stories <span aria-hidden="true">↗</span>
@@ -190,9 +171,7 @@ export default function DrivesPage() {
           <div className="ed-wrap ed-split">
             <div>
               <h2 className="ed-heading">
-                A few
-                <br />
-                <em>good questions.</em>
+                Before <em>you go.</em>
               </h2>
             </div>
             <div className="ed-faq">
@@ -208,9 +187,7 @@ export default function DrivesPage() {
         <section className="ed-close">
           <div className="ed-wrap">
             <h2 className="ed-heading">
-              Leave room
-              <br />
-              for <em>the road.</em>
+              Join <em>the next drive.</em>
             </h2>
             <Link className="ed-button" href="/apply?interest=drives">
               Request your invite <span aria-hidden="true">↗</span>

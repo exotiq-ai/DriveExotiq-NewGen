@@ -5,7 +5,7 @@ import { track } from "@/lib/analytics";
 import { ga4FormContext } from "@/lib/ga4";
 import { isFormPreview } from "@/lib/preview";
 import { useMiami } from "./MiamiProvider";
-import { Icon } from "./Icon";
+import { SubmitAction } from "@/components/ui/SubmitAction";
 
 // A guest asking for updates belongs on the existing marketplace list.
 // No trip request, Garage membership or marketing choice is inferred.
@@ -13,6 +13,7 @@ export function MiamiUpdates() {
   const { mode } = useMiami();
   const preview = mode === "preview";
   const [state, setState] = useState<"ready" | "pending" | "done" | "error">("ready");
+  const pending = state === "pending";
   const busy = useRef(false);
 
   async function join(event: FormEvent<HTMLFormElement>) {
@@ -51,12 +52,9 @@ export function MiamiUpdates() {
 
   return (
     <section className="dx-section dx-wrap dx-split dx-updates" id="waitlist">
-      <div>
-        <p className="dx-kicker">Miami updates</p>
-        <h2 className="dx-title">
-          First to <em>know.</em>
-        </h2>
-      </div>
+      <h2 className="dx-title">
+        Miami <em>updates.</em>
+      </h2>
       {state === "done" ? (
         <p role="status">
           {preview ? "Preview complete. No email was saved or sent." : "You’re on the Miami list."}
@@ -72,14 +70,17 @@ export function MiamiUpdates() {
               name="email"
               autoComplete="email"
               placeholder="Email address"
+              disabled={pending}
               required
               pattern=".+@.+[.].+"
               maxLength={254}
             />
-            <button type="submit" className="dx-primary" disabled={state === "pending"}>
-              {state === "pending" ? "Checking…" : preview ? "Preview signup" : "Sign me up"}{" "}
-              <Icon name="arrow" />
-            </button>
+            <SubmitAction
+              className="dx-primary"
+              pending={pending}
+              progress={preview ? "Checking…" : "Signing up…"}
+              label={preview ? "Preview signup" : "Sign me up"}
+            />
           </div>
           {preview && <small>Preview only. Use a sample address.</small>}
           {state === "error" && (

@@ -1,15 +1,17 @@
 "use client";
 
+import { useLayoutEffect, useRef } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useSearchParams } from "next/navigation";
 import HomeLoop from "@/components/home/HomeLoop";
-import { heroLandscape, heroPortrait } from "@/lib/media";
+import { heroLandscape, heroSquare } from "@/lib/media";
 import { trackHeroSearch } from "@/lib/miami/analytics";
 import { searchDestination } from "@/lib/miami/destinations";
 import { handoffLink } from "@/lib/miami/handoff";
 import { editorialPicks } from "@/lib/miami/merchandising";
 import { DatePicker } from "./DatePicker";
+import { BusyMark, LinkArrow } from "./ActionFeedback";
 import { Icon } from "./Icon";
 import { Journal } from "./Journal";
 import { MiamiUpdates } from "./MiamiUpdates";
@@ -27,14 +29,7 @@ function RentalSearch() {
   const { path, paused } = searchDestination(city, pausedMarkets, start, end, today);
   const tampa = city === "tampa" && !paused;
   const preview = mode === "preview";
-  const action = (
-    <>
-      <span>
-        <Icon name="arrow" />
-      </span>
-      {paused ? "Ask the concierge" : city === "other" ? "Request a city" : "Find cars"}
-    </>
-  );
+  const action = paused ? "Ask the concierge" : city === "other" ? "Request a city" : "Find cars";
 
   return (
     <div className="dx-search" role="search" aria-label="Find rental cars">
@@ -76,7 +71,7 @@ function RentalSearch() {
           target={preview ? "_blank" : undefined}
           {...handoffLink(path, mode, "tampa-hero")}
         >
-          {action}
+          {action} <Icon name="arrow" />
         </a>
       ) : (
         <Link
@@ -86,7 +81,7 @@ function RentalSearch() {
             if (!paused && city !== "tampa") trackHeroSearch(city, Boolean(start));
           }}
         >
-          {action}
+          {action} <LinkArrow />
         </Link>
       )}
       {tampa && preview && (
@@ -102,10 +97,10 @@ function Hero() {
   return (
     <section className="dx-hero" aria-labelledby="dx-main-title">
       <picture>
-        <source media="(max-width: 767px)" srcSet={heroPortrait} type="image/avif" />
+        <source media="(max-width: 767px)" srcSet={heroSquare} type="image/avif" />
         <source
           media="(max-width: 767px)"
-          srcSet="/media/v3/hero-portrait-540.webp 540w, /media/v3/hero-portrait-720.webp 720w, /media/v3/hero-portrait-1080.webp 1080w"
+          srcSet="/media/v4/hero-square-540.webp 540w, /media/v4/hero-square-720.webp 720w, /media/v4/hero-square-1080.webp 1080w"
           type="image/webp"
         />
         <source srcSet={heroLandscape} type="image/avif" />
@@ -113,7 +108,7 @@ function Hero() {
           srcSet="/media/v3/hero-landscape-960.webp 960w, /media/v3/hero-landscape-1440.webp 1440w, /media/v3/hero-landscape-1920.webp 1920w, /media/v3/hero-landscape-2560.webp 2560w"
           type="image/webp"
         />
-        {/* Keep the film's native portrait and landscape framing on the first paint. */}
+        {/* Keep the film's mobile and landscape framing on the first paint. */}
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           className="home-hero-image"
@@ -125,26 +120,53 @@ function Hero() {
           sizes="100vw"
         />
       </picture>
-      <HomeLoop variant="hero" />
-      <nav aria-label="Homepage sections" className="dx-rail">
-        {[
-          ["top", "Search"],
-          ["featured", "Featured cars"],
-          ["journal", "Miami journal"],
-          ["how-it-works", "How it works"],
-          ["drives", "Drives"],
-        ].map(([id, label]) => (
-          <a key={id} aria-label={label} href={"#" + id} />
-        ))}
-      </nav>
-      <div className="dx-hero-heading">
-        <h1 id="dx-main-title">
-          The road <em>is calling.</em>
-        </h1>
+      <HomeLoop variant="hero" loopHero />
+      <h1 id="dx-main-title">
+        <span>The car,</span>{" "}
+        <span>the city,</span>{" "}
+        <em>your moment.</em>
+      </h1>
+      <a className="dx-cue" href="#featured">
+        <svg viewBox="0 0 24 34" fill="none" stroke="currentColor" aria-hidden="true">
+          <path d="M12 2v29m-8-8 8 8 8-8" />
+        </svg>
+        The Miami Collection
+      </a>
+    </section>
+  );
+}
+
+function Opening() {
+  const opening = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    // Browser chrome changes the viewport. The header and any wrapping site
+    // notices also take space, and can change after hydration.
+    const el = opening.current;
+    const header = document.querySelector(".dx-top");
+    const alerts = document.querySelector(".dx-alerts");
+    if (!el || !header || !alerts) return;
+    const measure = () => {
+      const height = header.getBoundingClientRect().height + alerts.getBoundingClientRect().height;
+      el.style.setProperty("--chrome", height + "px");
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(header);
+    observer.observe(alerts);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <div className="dx-opening" ref={opening}>
+      <Hero />
+      <div className="dx-wrap dx-collection-title" id="featured">
+        <h2 className="dx-title" id="dx-collection-title">
+          The Miami <em>Collection</em>
+        </h2>
         <p>Luxury and exotic car rentals in Miami.</p>
       </div>
       <RentalSearch />
-    </section>
+    </div>
   );
 }
 
@@ -153,46 +175,33 @@ function Featured() {
   const { days, count, picks } = editorialPicks(search);
   if (search.pausedMarkets.includes("miami")) {
     return (
-      <section className="dx-wrap dx-section" id="featured">
-        <p className="dx-kicker">The Miami collection</p>
-        <h2 className="dx-title">
-          Let us check <em>for you.</em>
-        </h2>
-        <p className="dx-body">Miami listings are temporarily paused. Our concierge can check your dates.</p>
+      <section className="dx-wrap dx-featured" aria-labelledby="dx-collection-title">
+        <p className="dx-body">Miami listings are paused. Our concierge can check your dates.</p>
         <Link href={search.href("/miami/concierge", { source: "home" })} className="dx-pill">
-          Ask the concierge <Icon name="arrow" />
+          Ask the concierge <LinkArrow />
         </Link>
       </section>
     );
   }
   return (
-    <section className="dx-wrap dx-section" id="featured" aria-labelledby="dx-pulse">
-      <div className="dx-flex dx-section-head">
-        <div>
-          <p className="dx-kicker">The Miami collection</p>
-          <h2 className="dx-title" id="dx-pulse">
-            Pick your <em>pulse.</em>
-          </h2>
-        </div>
-        <Link href={search.href("/miami")} className="dx-pill">
-          Explore {count ? "all " + count : "Miami"} cars <Icon name="arrow" />
-        </Link>
-      </div>
+    <section className="dx-wrap dx-featured" aria-labelledby="dx-collection-title">
       <div className="dx-flex dx-feature-meta">
-        <p>
+        <p role="status">
           {days > 0 && `${days} ${days === 1 ? "day" : "days"} · `}
-          {!count
-            ? "Explore the collection or ask us to help you find a car."
-            : search.live && days && search.availability !== "error"
-              ? "Trip totals include taxes and fees"
-              : "Daily rates before taxes and fees"}
+          {search.availability === "loading"
+            ? <><BusyMark /> Checking availability…</>
+            : search.availability === "error"
+              ? "Availability couldn’t be confirmed. Showing daily rates."
+              : !count
+                ? "Ask the concierge about availability."
+                : search.live && days
+                  ? "Trip totals include taxes and fees"
+                  : "Daily rates before taxes and fees"}
         </p>
-        {days ? (
+        {days > 0 && (
           <button className="dx-textlink" type="button" onClick={() => search.setDates("", "")}>
             Browse without dates
           </button>
-        ) : (
-          <DatePicker />
         )}
       </div>
       <div className="dx-three">
@@ -202,10 +211,10 @@ function Featured() {
       </div>
       <div className="dx-flex dx-after">
         <p>
-          <Icon name="heart" /> Save your favorites without an account.
+          <Icon name="heart" /> Save your favorites. No account needed.
         </p>
         <Link href={search.href("/miami/garage")} className="dx-textlink">
-          My Garage <Icon name="arrow" />
+          My Garage <LinkArrow />
         </Link>
       </div>
     </section>
@@ -216,28 +225,19 @@ function ConciergeCallout() {
   const { href, mode, assisted } = useMiami();
   return (
     <section className="dx-panel dx-section">
-      <div className="dx-wrap dx-split">
-        <div>
-          <p className="dx-kicker">Drive Exotiq concierge</p>
-          <h2 className="dx-title">
-            Have a particular <em>car in mind?</em>
-          </h2>
-        </div>
-        <div>
-          <p className="dx-body">
-            Tell us the model and your dates. We’ll check with our Miami partners and bring the options back
-            to you.
-          </p>
-          <div className="dx-actions">
-            <Link className="dx-primary" href={href("/miami/concierge", { source: "home" })}>
-              Ask the concierge <Icon name="arrow" />
+      <div className="dx-wrap dx-callout">
+        <h2 className="dx-title">
+          Have a particular <em>car in mind?</em>
+        </h2>
+        <div className="dx-actions">
+          <Link className="dx-primary" href={href("/miami/concierge", { source: "home" })}>
+            Ask the concierge <LinkArrow />
+          </Link>
+          {mode === "preview" && !assisted && (
+            <Link className="dx-pill" href={href("/miami/concierge", { source: "home", rari: "1" })}>
+              Meet Rari
             </Link>
-            {mode === "preview" && !assisted && (
-              <Link className="dx-pill" href={href("/miami/concierge", { source: "home", rari: "1" })}>
-                Meet Rari
-              </Link>
-            )}
-          </div>
+          )}
         </div>
       </div>
     </section>
@@ -247,44 +247,36 @@ function ConciergeCallout() {
 const questions = [
   [
     "Who handles my booking?",
-    "Choose a car on Drive Exotiq, then continue to Exotiq to review your dates and total and submit your reservation request. Our concierge can help along the way.",
+    "You request the car through Exotiq. Wait for confirmation before making pickup plans.",
   ],
   [
-    "What does the trip total include?",
-    "The daily rate is a starting price. Your trip total includes the rental and mandatory taxes and fees for your dates. A refundable damage deposit is separate.",
+    "What’s in the trip total?",
+    "The rental, taxes and mandatory fees for your dates. The refundable damage deposit is separate.",
   ],
   [
-    "Can I request delivery to my hotel or the airport?",
-    "Choose hotel or airport delivery in your concierge request. We’ll check the location, timing and any fee with the rental partner before you decide.",
+    "Can you deliver to my hotel or the airport?",
+    "Choose hotel or airport delivery in your request. We’ll check delivery times and fees with the rental partner.",
   ],
   [
-    "What if my first choice is unavailable?",
-    "With your permission, we’ll use your dates to look for another car. You choose whether to request an alternative. An inquiry doesn’t reserve a car.",
+    "What if the car is unavailable?",
+    "With your permission, we’ll look for another car for the same dates. You decide whether to book it.",
   ],
   [
-    "What about mileage, insurance and cancellations?",
-    "Each rental has its own included mileage, extra-mile charge, insurance requirements and cancellation terms. Review them with your quote and contact us with any questions before payment.",
+    "How do mileage, insurance and cancellations work?",
+    "These vary by car. Check the mileage allowance, extra-mile rate, insurance requirements and cancellation terms in your quote before paying.",
   ],
 ];
 
+const steps = [
+  ["Pick your car.", "Choose your dates and compare rates."],
+  ["Book it.", "Check the total and request the car."],
+  ["Grab the keys.", "Meet at the confirmed pickup spot."],
+];
+
 export function MiamiHome() {
-  const steps = [
-    [
-      "Pick your car.",
-      "Choose your dates and explore the Miami collection. Save your favorites in My Garage.",
-    ],
-    [
-      "Review your trip.",
-      "Check availability for your dates and pickup time. Review the full price, including taxes and fees, and the rental terms before booking.",
-    ],
-    [
-      "Before pickup.",
-      "Follow the booking instructions for any ID checks and payment. Wait for your booking confirmation before heading to pickup.",
-    ],
-  ];
   return (
     <>
-      <Hero />
+      <Opening />
       <Featured />
       <Journal />
       <ConciergeCallout />
@@ -319,16 +311,15 @@ export function MiamiHome() {
             alt="Gregory with his Audi S8 at Tortilla Flats"
           />
           <div>
-            <p className="dx-kicker">Drives &nbsp; / &nbsp; From the founder</p>
+            <p className="dx-kicker">Sunrise drives</p>
             <h2 className="dx-title">
               It started <em>with an S8.</em>
             </h2>
             <p className="dx-body">
-              From Colorado mountain roads to Miami causeways, Gregory’s favorite drives have always had one
-              thing in common. Someone to share them with.
+              Gregory’s 2017 Audi S8 leads our sunrise drives. We keep the group small and stop for coffee together.
             </p>
             <Link href="/apply?interest=drives" className="dx-textlink">
-              Request a drive invitation <Icon name="arrow" />
+                Request an invitation <LinkArrow />
             </Link>
           </div>
         </div>

@@ -4,7 +4,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useRef, useState } from "react";
 import Input from "@/components/ui/Input";
-import Button from "@/components/ui/Button";
+import { SubmitAction } from "@/components/ui/SubmitAction";
 import { waitlistSchema, WaitlistFormData } from "@/lib/validations";
 import { ga4FormContext } from "@/lib/ga4";
 import { track } from "@/lib/analytics";
@@ -135,15 +135,11 @@ export default function WaitlistForm() {
       </div>
 
       <div className="pt-1">
-        <Button
-          type="submit"
-          variant="primary"
-          size="lg"
-          className="w-full sm:w-auto"
-          disabled={isSubmitting}
-        >
-          {isSubmitting ? "Sending…" : "Join the waitlist"}
-        </Button>
+        <SubmitAction
+          pending={isSubmitting}
+          progress={isFormPreview ? "Checking details…" : "Sending…"}
+          label="Join the waitlist"
+        />
         {submitError && (
           <p className="mt-3 text-sm text-papaya" role="alert">
             Something didn&rsquo;t go through. Try again?

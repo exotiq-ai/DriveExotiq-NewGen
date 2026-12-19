@@ -31,7 +31,7 @@ export default function LegalLayout({
     <>
       <Header />
       <main id="main-content" className="bg-canvas">
-        <article className="mx-auto max-w-3xl px-6 pb-section pt-32 md:pt-40">
+        <article className="mx-auto max-w-3xl px-[var(--site-gutter)] pb-section pt-32 md:pt-40">
           {/* Document header */}
           <p className="text-[12px] tracking-[0.04em] text-ink-3">{entity}</p>
           <h1 className="mt-4 font-display text-[clamp(2rem,5vw,3.4rem)] font-semibold leading-[1.02] tracking-tightest text-ink">

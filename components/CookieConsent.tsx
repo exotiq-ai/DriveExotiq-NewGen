@@ -55,9 +55,8 @@ export default function CookieConsent({ miami = false }: { miami?: boolean }) {
   // Guests can search from the marketplace hero without scrolling. Offer
   // the choice there after initial render, before an internal navigation.
   const onFilm = pathname === "/";
-  // Slim film bar: mobile viewports on the film only. Desktop film and every
-  // other page keep the exact legacy card.
-  const slim = onFilm && isMobile;
+  // The compact bar leaves the rental search and playback controls reachable.
+  const slim = onFilm && (miami || isMobile);
 
   useEffect(() => {
     if (!shouldPromptConsent(isPreview, analyticsEnabled, hasConsented())) return;
@@ -209,10 +208,11 @@ export default function CookieConsent({ miami = false }: { miami?: boolean }) {
       <div
         role="dialog"
         aria-label="Cookie consent"
-        className="fixed bottom-0 left-0 right-0 z-[9999] animate-slide-up"
+        data-film-consent=""
+        className="pointer-events-none fixed bottom-0 left-0 right-0 z-[9999] animate-slide-up"
       >
         <div className="mx-auto max-w-2xl px-3 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
-          <div className="max-h-[85dvh] overflow-y-auto rounded-sm border border-line bg-surface">
+          <div className="pointer-events-auto max-h-[85dvh] overflow-y-auto rounded-sm border border-line bg-surface">
             {preferences}
             <div className="flex items-center gap-1.5 px-2 py-1.5">
               <Link

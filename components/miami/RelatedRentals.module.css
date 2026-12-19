@@ -1,18 +1,25 @@
 .more {
-  margin-top: clamp(36px, 5vw, 80px);
+  margin-top: var(--dx-gutter);
 }
 .more > div {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
-  gap: 0 2vw;
+  gap: 0 var(--dx-gap);
 }
 .more a {
   border-top: 1px solid var(--dx-rule);
-  padding-block: 1em;
+  padding-block: 1.15em;
   overflow-wrap: anywhere;
 }
-.more a:hover {
+.more a:is(:focus-visible, :active) {
   color: var(--dx-blue);
+  border-color: currentColor;
+}
+@media (hover: hover) {
+  .more a:hover {
+    color: var(--dx-blue);
+    border-color: currentColor;
+  }
 }
 .more strong {
   font: 500 1.17em/1.25 var(--dx-display);
@@ -21,6 +28,6 @@
 .more span {
   display: block;
   color: var(--dx-muted);
-  font-size: 0.86em;
+  font-size: max(13px, 0.86em);
   margin-top: 0.35em;
 }

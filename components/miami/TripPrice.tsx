@@ -66,7 +66,7 @@ export function TripPrice({ car }: { car: MiamiCar }) {
         ? "Total unavailable"
         : quote.label;
   return (
-    <span ref={marker}>
+    <span ref={marker} aria-busy={quote.state === "loading"}>
       {amount ? <strong>{amount}</strong> : label}
       {amount && label && <small>{(showRate ? " · " : " ") + label}</small>}
     </span>

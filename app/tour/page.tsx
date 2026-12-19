@@ -9,7 +9,7 @@ import Footer from "@/components/layout/Footer";
 export const metadata: Metadata = pageMetadata({
   title: "The Denver to Miami driving tour",
   description:
-    "Denver to Miami. A completed journey and the driving culture behind Drive Exotiq. Explore the road, the car, and the stories.",
+    "Drive Exotiq’s Denver-to-Miami roadbook, with two weekend drives and a closer look at Gregory’s 2017 Audi S8 Plus.",
   alternates: { canonical: "/tour" },
 }, "/media/s8-desert-vista.webp");
 export default function TourPage() {
@@ -19,14 +19,11 @@ export default function TourPage() {
       <main id="main-content" className="ed-page">
         <section className="ed-hero ed-tour-hero ed-wrap">
           <h1 className="ed-title">
-            The long way,
-            <br />
-            <em>remembered.</em>
+            Denver to <em>Miami.</em>
           </h1>
           <div className="ed-hero-bottom">
             <p className="ed-lead">
-              Denver to Miami. One journey behind us.
-              <br />A whole reason to keep driving.
+              Our roadbook from the driver’s seat of a 2017 Audi S8 Plus.
             </p>
             <a className="ed-link" href="#roadbook">
               Open the roadbook <span aria-hidden="true">↓</span>
@@ -45,39 +42,31 @@ export default function TourPage() {
           <div className="ed-photo ed-tour-wide">
             <EditorialImage
               src="/media/s8-desert-vista.webp"
-              alt="The Audi S8 at a desert overlook in the golden light of Tortilla Flats"
+              alt="A dark Audi S8 at a sunlit desert overlook"
               fill
               priority
               sizes="100vw"
             />
           </div>
           <figcaption className="ed-wrap ed-caption">
-            The S8 at Tortilla Flats. From the Drive Exotiq driving archive.
+            Gregory’s S8 Plus. Drive Exotiq archive.
           </figcaption>
         </figure>
         <section id="roadbook" className="ed-section">
           <div className="ed-wrap">
             <div className="ed-split">
               <h2 className="ed-quote">
-                A car only becomes a story when you take it somewhere.
+                Which car would you take across the country?
               </h2>
               <div className="ed-stack">
                 <p className="ed-lead">
-                  The Denver-to-Miami trip is complete. The road has become part
-                  of the story.
+                  We took a four-door Audi from Denver to Miami.
                 </p>
                 <p className="ed-body">
-                  This is the idea behind Drive Exotiq: put the car on the road,
-                  make room for the people, and give yourself something worth
-                  remembering.
-                </p>
-                <p className="ed-body">
-                  The photographs here come from our driving archive. The
-                  stories below explore the car and the places that frame the
-                  journey.
+                  Here’s what our founder Gregory changed on his S8, along with a morning drive we’d recommend at each end of the trip.
                 </p>
                 <Link href="/blog" className="ed-link">
-                  Stories from the road <span aria-hidden="true">↗</span>
+                  Read the Journal <span aria-hidden="true">↗</span>
                 </Link>
               </div>
             </div>
@@ -87,22 +76,17 @@ export default function TourPage() {
           <div className="ed-wrap">
             <div className="ed-split">
               <h2 className="ed-heading">
-                Four doors.
-                <br />
-                <em>A different idea.</em>
+                Inside <em>the S8.</em>
               </h2>
               <div>
                 <p className="ed-lead">
-                  The Audi S8. Quiet presence. A very good reason to take the
-                  longer road.
+                  The V8 can run on four cylinders. The stereo helps keep it a secret.
                 </p>
                 <p className="ed-body">
-                  There is something satisfying about a car that keeps its
-                  capability to itself. The S8 captures that spirit: composed,
-                  understated, and built for more than the view from the garage.
+                  At cruising speed, the speakers cancel the low drone that comes with shutting down half the engine. Open the throttle and you get all eight cylinders and Gregory’s choice of exhaust.
                 </p>
                 <Link className="ed-link" href="/blog/the-car-sleeper-thesis">
-                  Read the sleeper thesis <span aria-hidden="true">↗</span>
+                  Why we chose the Audi <span aria-hidden="true">↗</span>
                 </Link>
               </div>
             </div>
@@ -117,7 +101,7 @@ export default function TourPage() {
                   />
                 </div>
                 <figcaption className="ed-caption">
-                  The road, as it should be. / Colorado
+                  Audi S8 on a Colorado mountain pass.
                 </figcaption>
               </figure>
               <figure>
@@ -130,7 +114,7 @@ export default function TourPage() {
                   />
                 </div>
                 <figcaption className="ed-caption">
-                  Evidence of a day outside. / Telluride
+                  Rain on an Audi R8 in Telluride, Colorado.
                 </figcaption>
               </figure>
             </div>
@@ -143,30 +127,26 @@ export default function TourPage() {
                 <h2 className="ed-heading">
                   Denver.
                   <br />
-                  <em>Home ground.</em>
+                  <em>Lookout Mountain.</em>
                 </h2>
                 <p className="ed-body">
-                  The mountains are close. The roads keep climbing. Our story
-                  starts with the city that made early mornings feel like a good
-                  idea.
+                  Start between two stone pillars above Golden. Follow the hairpins up Lookout Mountain, then take the long way back through Bear Creek Canyon.
                 </p>
                 <Link href="/blog/tour-denver" className="ed-link">
-                  The Denver story <span aria-hidden="true">↗</span>
+                  Drive the Lariat Loop <span aria-hidden="true">↗</span>
                 </Link>
               </div>
               <div className="ed-stack">
                 <h2 className="ed-heading">
                   Miami.
                   <br />
-                  <em>A change of pace.</em>
+                  <em>Key Biscayne.</em>
                 </h2>
                 <p className="ed-body">
-                  A different light and a different automotive language. Miami
-                  brings the contrast that gives a journey across the country
-                  its perspective.
+                  Begin where Audi raced in 1989. Head south through Brickell, then cross Biscayne Bay on the way to the lighthouse at Cape Florida.
                 </p>
                 <Link href="/blog/tour-miami" className="ed-link">
-                  The Miami story <span aria-hidden="true">↗</span>
+                  Follow the causeway <span aria-hidden="true">↗</span>
                 </Link>
               </div>
             </div>
@@ -175,9 +155,7 @@ export default function TourPage() {
         <section className="ed-close ed-paper">
           <div className="ed-wrap">
             <h2 className="ed-heading">
-              The next story
-              <br />
-              starts <em>at sunrise.</em>
+              Join a <em>sunrise drive.</em>
             </h2>
             <Link href="/apply?interest=drives" className="ed-button">
               Request your invite <span aria-hidden="true">↗</span>

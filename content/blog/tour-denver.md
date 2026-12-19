@@ -1,42 +1,30 @@
 <!--
-title: Denver: where the road begins
+title: The hairpins above Golden
 slug: tour-denver
-pillar: The Tour
-primary keyword: Denver exotic car scene / Denver cars and coffee
-meta description: The Mile High car scene, the canyon roads, and the early-morning driving culture at the heart of Drive Exotiq.
-cta: /sponsor + /apply
+pillar: The Drive
+primary keyword: Lookout Mountain Road / Lariat Loop
+meta description: A morning drive west of Denver, from the stone gates of Lookout Mountain to the bends of Bear Creek Canyon. Allow two hours at the wheel.
+cta: /apply
 -->
 
-# Denver: where the road begins
+# The hairpins above Golden
 
-Drive Exotiq is the community front door to the exotiq.rent exotic-car marketplace, and Denver is where that front door actually is. Denver is not just a stop on the tour. It is the start line, and it is home. It is the place behind the early mornings, the canyon roads, and the coffee going cold while the conversation carries on.
+On the way up Lookout Mountain, make a mental note of the two stone pillars at the foot of the climb. Each is 35 feet tall. By the time you reach Wildcat Point, the trick is finding them again.
 
-Most people underrate this city as a car town. That is a mistake, and it is our favorite kind of mistake, because it means the good stuff stays a little quieter than it should.
+Denver is home for Drive Exotiq. If we had one morning to show a visiting driver why, we’d start in Golden, take 19th Street west and keep going as it becomes Lookout Mountain Road.
 
-## The scene
+## A road built for the view
 
-Denver's car culture is spread out, the way the metro is spread out, and it rewards people who know where to point the car. Museum gatherings, Cars and Coffee mornings, concours lawns, and European-car meets all have their place. The pleasure is in finding the corner of that world that feels like yours.
+The [Lariat Trail](https://www.tclf.org/landscapes/lariat-trail-scenic-mountain-drive) opened to cars in 1913. At Sensation Point, Golden is still close enough to make out the streets. Farther up, pull in at Windy Saddle and the view switches to the deep cut of Clear Creek Canyon.
 
-Underneath all of it runs the [Colorado Cars and Coffee](https://www.carsandcoffeedirectory.com/states/CO) community, the group chats and the grid posts and the impromptu meets that never make a calendar. That is the layer we actually live in. Our own sunrise drives and our Golden mornings are built from it, and they are where the S8 belongs.
+The upper hairpins once gave drivers a practical reason to stop. By 1916 there was a [stone springhouse](https://npgallery.nps.gov/GetAsset/7e7dc09c-69b3-4361-8584-e4fde856315a#page=5) among the pines, with water for the cars and a shaded place for their passengers to cool off.
 
-## The roads are the reason
+Near the top, look for those pillars from Wildcat Point. They’re two flecks of stone on the valley floor.
 
-Here is the thing a coastal city cannot offer: you can leave a Denver driveway and be on a genuinely great road inside forty minutes. This is the home-field advantage, and it is enormous.
+## Back by way of Bear Creek
 
-Start in Golden and climb Lookout Mountain Road, the five-mile Lariat Trail that switchbacks up thirteen hundred feet with the whole city falling away behind you. Keep going and the [Lariat Loop](https://www.territorysupply.com/scenic-drives-near-denver) connects Golden, Morrison, and Evergreen in a forty-mile ribbon of foothills. Push a little further west and the roads stop being scenic and start being serious: Coal Creek Canyon up through Wondervu to the Peak to Peak Highway, Golden Gate Canyon, Guanella Pass now fully paved over the top past Mount Bierstadt, and the Mount Blue Sky byway, formerly Mount Evans, which is the highest paved road in North America.
+At the summit, the [Buffalo Bill Museum’s observation deck](https://buffalobill.org/visit-us/park-amenities-and-things-to-do/) looks out over the Front Range and the Great Plains. It’s free, and you can visit before the museum opens. Check [the road’s overnight gate hours](https://www.visitgolden.com/things-to-do/attractions/lookout-mountain/) before setting an early alarm.
 
-There is a locals' loop the regulars run and do not advertise, a stitch of Highway 93, Coal Creek Canyon, the Peak to Peak, and Golden Gate Canyon back down into Golden. Hundreds of corners, fresh asphalt, elevation you can feel in your chest. We will not print the whole route here. Some things you earn by showing up.
+Leave time for the rest of the [40-mile Lariat Loop](https://www.codot.gov/travel/coloradobyways/north-central/lariat-loop). From Evergreen, follow Colorado 74 down Bear Creek Canyon to Morrison. Where the morning began with a view for miles, here the road bends around the water, with the rock walls close beside you.
 
-## Why sunrise
-
-We run our drives at first light, and Denver is the reason the habit stuck. Six in the morning is when the canyons are empty, the light is long and gold across the front range, and the city is still asleep behind you. It is the difference between a photo op and an actual drive. The roads that crawl with traffic by ten are yours alone at six, and the cars that would draw a crowd at noon get to just be cars.
-
-That is the culture behind the Denver-to-Miami journey. Denver taught it to us first.
-
-## Home is a good place to start
-
-The Denver-to-Miami trip is complete, but Denver remains the starting point for the way we think about a drive: good roads, first light, and people worth spending the morning with.
-
-Our next sunrise drive is being planned. Request an invite for confirmed details, or introduce your brand if you see a natural connection with the community.
-
-[Explore brand partnerships.](/sponsor) · [Request your invite.](/apply?interest=drives)
+Back in Golden, head for [Red Silo](https://redsilocoffeeroasters.com/red-silo-coffee-roasters-downtown-golden-co/) at 1301 Washington Avenue. Order a house-roasted coffee and a green chile breakfast burrito from Bonfire. The car can cool off on its own.

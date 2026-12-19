@@ -115,8 +115,8 @@ test("Drive uses one listing per public car and known cars for all three stories
   assert.deepEqual(
     stories.map((s) => [s.slug, s.car]),
     [
-      ["miami-beach", "ferrari-488-spider"],
-      ["design-district", "bentley-continental-gt"],
+      ["miami-beach", "mclaren-570s-spider"],
+      ["design-district", "rolls-royce-dawn"],
       ["brickell", "rolls-royce-cullinan"],
     ],
   );
