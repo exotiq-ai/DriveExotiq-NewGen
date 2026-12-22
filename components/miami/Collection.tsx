@@ -1,12 +1,10 @@
 "use client";
 
 import Link from "next/link";
-import { useLayoutEffect, useState, type MouseEvent } from "react";
+import { useLayoutEffect, useRef, useState, type MouseEvent } from "react";
 import Arrow from "@/components/ui/Arrow";
 import { BusyMark, LinkArrow } from "./ActionFeedback";
 import { trackCollection } from "@/lib/miami/analytics";
-import { supplier } from "@/lib/miami/catalog";
-import { editorialPicks } from "@/lib/miami/merchandising";
 import {
   all,
   matchingCars,
@@ -16,7 +14,7 @@ import {
   type Filters,
 } from "@/lib/miami/browse";
 import { isRemoved, tripDays } from "@/lib/miami/quotes";
-import { DatePicker } from "./DatePicker";
+import { CollectionControls, RecoveryAction, type Change } from "./CollectionControls";
 import { InventoryGrid, useInventoryPage } from "./InventoryGrid";
 import { useMiami } from "./MiamiProvider";
 import { VehicleCard } from "./VehicleCard";
@@ -29,6 +27,7 @@ export function Collection() {
     search;
   const [expanded, setExpanded] = useState(false);
   const [filters, setFilters] = useState(all);
+  const makeRef = useRef<HTMLSelectElement>(null);
   const input = filters.query;
   const [sort, setSort] = useState("");
   const range = start + "/" + end;
@@ -37,8 +36,6 @@ export function Collection() {
   const dated = days > 0;
   const timedOut = mode === "preview" && dated && scenario === "timeout";
   const fleet = cars.filter((car) => !isRemoved(car, search));
-  const makes = [...new Set(fleet.map((car) => car.brand).filter(Boolean))].sort();
-  const types = [...new Set(fleet.map((car) => car.type).filter(Boolean))].sort();
   const available = fleet.filter(
     (car) => !dated || (days >= car.minDays && (availability !== "ready" || !busy.includes(car.id))),
   );
@@ -58,7 +55,8 @@ export function Collection() {
   const requested = filters.query.trim() || selection;
   const knownQuery = catalogQuery(visible[0], filters.query);
   const noMatch = !results.length && !timedOut && fleet.length > 0;
-  const suggestion = noMatch && options.length ? editorialPicks({ ...search, cars: options }).picks[0] : null;
+  const dateConflict = dated && noMatch && !unavailable && matchingCars(fleet, filters).length > 0;
+  const filtered = Boolean(input || selection || order);
   const preference = [selection, filters.query].filter(Boolean).join(" ").trim();
   const request = href("/miami/concierge", {
     source: noMatch ? "no-match" : "collection",
@@ -98,7 +96,8 @@ export function Collection() {
     return () => cancelAnimationFrame(frame);
   }, [range, lastBrowse, setLimit]);
 
-  function apply(next: Filters, filter?: "make" | "body" | "search" | "reset") {
+  function apply(next: Filters, filter?: Change) {
+    if (filter === "reset") setSort("");
     setFilters(next);
     setLimit();
     if (!filter || timedOut || checking || failed || !fleet.length) return;
@@ -135,113 +134,23 @@ export function Collection() {
         <h1 className="dx-title">
           Miami <em className={styles.collectionAccent}>collection</em>
         </h1>
-        {!search.sample && (
-          <Link href={href("/florida")} prefetch={false} className="dx-textlink">
-            View all Florida <LinkArrow />
-          </Link>
-        )}
       </div>
-      <div className={browse.toolbar}>
-        <form
-          role="search"
-          aria-label="Search Miami cars"
-          className={browse.search}
-          onSubmit={(event) => {
-            event.preventDefault();
-            apply({ ...filters, query: input.trim() }, "search");
-            event.currentTarget.querySelector("input")?.blur();
-          }}
-        >
-          <input
-            type="search"
-            aria-label="Make, model or color"
-            placeholder="Make, model or color"
-            autoComplete="off"
-            maxLength={48}
-            value={input}
-            onChange={(event) => apply({ ...filters, query: event.target.value })}
-          />
-          <button type="submit" aria-label="Search">
-            <svg
-              width="21"
-              height="21"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="1.8"
-              strokeLinecap="round"
-              aria-hidden="true"
-            >
-              <circle cx="10.5" cy="10.5" r="7" />
-              <path d="m16 16 5 5" />
-            </svg>
-          </button>
-        </form>
-        <div className={styles.controls}>
-          <DatePicker />
-          <button
-            className="dx-pill"
-            type="button"
-            onClick={() => setExpanded(!expanded)}
-            aria-controls="miami-filters"
-            aria-expanded={expanded}
-          >
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-              <path
-                d="M3 7h18M3 17h18M8 4v6m8 4v6"
-                stroke="currentColor"
-                strokeWidth="1.6"
-                strokeLinecap="round"
-              />
-            </svg>
-            {canSort ? "Filters & sort" : "Filters"}
-            {active.length > 0 && ` (${active.length})`}
-          </button>
-        </div>
-      </div>
-      <div id="miami-filters" className={browse.filters} hidden={!expanded}>
-        <label>
-          Make
-          <select
-            value={filters.make}
-            onChange={(event) => apply({ ...filters, query: input.trim(), make: event.target.value }, "make")}
-          >
-            <option value="">All makes</option>
-            {makes.map((make) => (
-              <option key={make}>{make}</option>
-            ))}
-          </select>
-        </label>
-        <label>
-          Body style
-          <select
-            value={filters.body}
-            onChange={(event) => apply({ ...filters, query: input.trim(), body: event.target.value }, "body")}
-          >
-            <option value="">All styles</option>
-            {types.map((type) => (
-              <option key={type}>{type}</option>
-            ))}
-          </select>
-        </label>
-        {canSort && (
-          <label className={browse.sort}>
-            Sort by
-            <select
-              value={sort}
-              onChange={(event) => {
-                setSort(event.target.value);
-                setLimit();
-                trackCollection("miami", "miami", results.length, dated, { sort: event.target.value });
-              }}
-            >
-              <option value="">Our picks</option>
-              <option value="lowest">Lowest daily rate</option>
-              <option value="highest">Highest daily rate</option>
-            </select>
-          </label>
-        )}
-      </div>
+      <CollectionControls
+        market="Miami"
+        makeRef={makeRef}
+        cars={options}
+        filters={filters}
+        change={apply}
+        expanded={expanded}
+        expand={setExpanded}
+        canSort={canSort}
+        order={order}
+        sort={(value) => {
+          setSort(value);
+          setLimit();
+          trackCollection("miami", "miami", results.length, dated, { sort: value });
+        }}
+      />
       <div className={styles.summary}>
         <p role="status">
           {timedOut || !fleet.length
@@ -252,16 +161,18 @@ export function Collection() {
             <> · <BusyMark /> Checking availability…</>
           )}
           {results.length > 0 && !checking && (
-            <>
-              {live && dated && availability === "ready"
-                ? " · Trip totals include taxes and fees"
-                : " · Daily rates before taxes and fees"}
+            <span>
+              {live && dated && availability === "ready" ? "Trip totals include taxes and fees" : "Rates before taxes and fees"}
               {live && !dated && " · Choose dates for trip totals"}
-              {!live && dated && " · Availability subject to confirmation"}
-            </>
+              {!live && dated && <span>Check availability on Exotiq</span>}
+            </span>
           )}
         </p>
-        {dated && (
+        {filtered ? (
+          <button type="button" className="dx-textlink" onClick={() => apply(all, "reset")}>
+            Clear filters
+          </button>
+        ) : dated && (
           <button type="button" className="dx-textlink" onClick={() => setDates("", "")}>
             Clear dates
           </button>
@@ -274,14 +185,6 @@ export function Collection() {
             Ask our team to check <LinkArrow />
           </Link>
         </p>
-      )}
-      {active.length > 0 && (
-        <div className={styles.reset}>
-          <span>{active.join(" · ")}</span>
-          <button type="button" className="dx-textlink" onClick={() => apply({ ...all, query: input }, "reset")}>
-            Clear filters
-          </button>
-        </div>
       )}
       {results.length > 0 ? (
         <>
@@ -333,29 +236,29 @@ export function Collection() {
             ) : (
               <>
                 <h2>
-                  {unavailable ? (
-                    <>
-                      Try different <em>dates.</em>
-                    </>
+                  {unavailable || dateConflict ? (
+                    <>Try different <em>dates.</em></>
                   ) : (
-                    <>
-                      No matching <em>cars.</em>
-                    </>
+                    <>No matching <em>cars.</em></>
                   )}
                 </h2>
                 <p>
-                  {unavailable ? (
-                    "No cars match these dates. We can check other Miami fleets for you."
-                  ) : (
-                    <>
-                      We couldn’t find {requested ? <strong>{requested}</strong> : "a car"} in the{" "}
-                      {supplier.name} collection. We can ask other Miami rental partners.
-                    </>
-                  )}
+                  {unavailable
+                    ? "No cars match these dates. Our concierge can check other Miami fleets."
+                    : dateConflict
+                      ? "We found a match in Miami, but it doesn’t fit these dates."
+                      : <>We couldn’t find {requested ? <strong>{requested}</strong> : "a car"} in Miami{filters.body ? " with these filters" : ""}.</>}
                 </p>
+                {unavailable || dateConflict ? (
+                  <button type="button" className="dx-primary" onClick={() => setDates("", "")}>
+                    Browse without dates <Arrow />
+                  </button>
+                ) : (
+                  <RecoveryAction makeRef={makeRef} cars={options} filters={filters} change={apply} />
+                )}
                 <Link
                   href={request}
-                  className="dx-primary"
+                  className="dx-textlink"
                   onClick={(event) => {
                     if (!event.metaKey && !event.ctrlKey && !event.shiftKey && !event.altKey)
                       search.requestDraft.current = preference.slice(0, 120);
@@ -366,12 +269,6 @@ export function Collection() {
               </>
             )}
           </div>
-          {suggestion && (
-            <div>
-              <p className="dx-kicker">Another option</p>
-              <VehicleCard car={suggestion} />
-            </div>
-          )}
         </section>
       )}
     </div>

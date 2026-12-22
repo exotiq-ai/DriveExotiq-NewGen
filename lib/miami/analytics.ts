@@ -16,7 +16,7 @@ export function trackHeroSearch(city: Exclude<Market, "tampa">, dated: boolean) 
   });
 }
 
-// Only count a mounted detail page or opened pickup dialog, never grid renders
+// Only count a mounted detail page or expanded listing, never grid renders
 // or prefetches. Consent and SDK initialization can both happen after mount.
 export function useCarView(
   market: "miami" | "tampa",

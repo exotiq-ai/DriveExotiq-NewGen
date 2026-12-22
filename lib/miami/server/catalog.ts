@@ -2,7 +2,7 @@ import "server-only";
 import { supplier, listingSlug, type MiamiCar } from "@/lib/miami/catalog";
 import { tampaSupplier, type TampaCar } from "@/lib/miami/florida";
 import { featured } from "@/lib/miami/merchandising";
-import { validPickup } from "@/lib/miami/pickup";
+import { mileageTerms, validPickup } from "@/lib/miami/pickup";
 
 export const photoBase = "https://qdvevfplstxatlqchezx.supabase.co/storage/v1/object/public/vehicle-photos/";
 export function publicPhoto(value: unknown): value is string {
@@ -62,6 +62,19 @@ export function publicPickup(row: Row) {
   return validPickup(pickup) ? pickup : null;
 }
 
+// The public detail RPC returns dollars per extra mile, sometimes as a
+// decimal string. Parse whole cents only, without rounding an unknown rate.
+export function publicMileage(row: Row) {
+  const miles = row.default_mileage_limit;
+  const rate = row.mileage_overage_rate;
+  const daily = typeof miles === "string" && /^\d+$/.test(miles) ? Number(miles) : miles;
+  const price = typeof rate === "number" || typeof rate === "string"
+    ? /^(\d+)(?:\.(\d{1,2})0*)?$/.exec(String(rate))
+    : null;
+  const cents = price ? Number(price[1] + (price[2] ?? "").padEnd(2, "0")) : undefined;
+  return mileageTerms(daily, cents);
+}
+
 function listings<S extends typeof supplier | typeof tampaSupplier>(rows: Row[], team: S) {
   const byId = new Map<string, Omit<MiamiCar, "supplier"> & { supplier: S }>();
   for (const row of rows) {
@@ -70,7 +83,10 @@ function listings<S extends typeof supplier | typeof tampaSupplier>(rows: Row[],
     if (["team_slug", "operator_slug", "supplier_key"].some((key) => key in row && row[key] !== team.key))
       continue;
     const slug = clean(row.vehicle_slug);
-    const brand = clean(row.make);
+    const make = clean(row.make);
+    // Group known feed variants for browsing. The exact operator and slug
+    // below remain the identity for every detail and booking request.
+    const brand = make === "Cheverolet" ? "Chevrolet" : make === "Mercedes" ? "Mercedes-Benz" : make;
     const model = clean(row.model);
     if (
       !brand ||

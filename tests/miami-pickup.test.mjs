@@ -83,7 +83,32 @@ test("Miami detail resolves gallery and car pickup in one read, never the operat
   });
 });
 
-test("Florida checks the exact listing in its own catalog and returns only city and state", async (t) => {
+test("selected listings expose only verified pickup and public mileage from the same detail read", async (t) => {
+  const data = setup(t);
+  data.rows = [{ ...detail, default_mileage_limit: 250, mileage_overage_rate: "1.50",
+    deposit_cents: 0, deposit_hold_cents: 8888, damage_hold: 9999, mileage_notes: "private" }];
+  const mileage = { milesPerDay: 250, extraMileCents: 150 };
+  assert.deepEqual(await getVehicleDetail(miami), { ...found, mileage, photos: [miami.image, photoBase + "side.jpg"] });
+  assert.equal(data.calls.length, 1);
+  await check(query("miami"), 200, { ...found, mileage });
+  data.rows = [{ ...data.rows[0], team_slug: tampa, default_mileage_limit: "125", mileage_overage_rate: 8 }];
+  await check(query("tampa"), 200, { ...found, mileage: { milesPerDay: 125, extraMileCents: 800 } });
+  await check(query("miami"), 404, missing);
+});
+
+test("bad or partial mileage never implies free miles, unlimited use or a zero deposit", async (t) => {
+  const data = setup(t);
+  for (const bad of [undefined, null, 0, "0", -5, " ", false, true, "2.123", "3 miles", "1e2", {}, []]) {
+    data.rows = [{ ...detail, default_mileage_limit: bad, mileage_overage_rate: bad }];
+    assert.deepEqual(await getVehiclePickup("miami", car.vehicle_slug), found);
+  }
+  data.rows = [{ ...detail, default_mileage_limit: 100, mileage_overage_rate: null }];
+  await check(query("miami"), 200, { ...found, mileage: { milesPerDay: 100 } });
+  data.rows = [{ ...detail, default_mileage_limit: null, mileage_overage_rate: "1.1500", pickup_city: null }];
+  await check(query("miami"), 200, { ...unknown, mileage: { extraMileCents: 115 } });
+});
+
+test("Florida checks the exact listing in its own catalog and returns only public fields", async (t) => {
   const data = setup(t);
   await check(query("miami"), 200, found);
   process.env.MIAMI_PAUSED_CARS = car.vehicle_slug;
@@ -165,7 +190,7 @@ test("bad pickup data and outages leave location unknown without declaring remov
   await check(query("miami"), 200, unknown);
   data.offline = true;
   await check(query("miami"), 503, unknown);
-  assert.deepEqual(await getVehicleDetail(miami), { photos: [miami.image], ...unknown });
+  assert.deepEqual(await getVehicleDetail(miami), { photos: [miami.image], ...unknown, unverified: true });
   data.fleet = [];
   await check(query("tampa"), 503, unknown);
 });

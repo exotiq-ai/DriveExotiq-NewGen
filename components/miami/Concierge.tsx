@@ -34,24 +34,34 @@ export function Concierge({
   local = false,
   teamReview = false,
   cityRequest = false,
+  tampaListing,
 }: {
   local?: boolean;
   teamReview?: boolean;
   cityRequest?: boolean;
+  tampaListing?: { label: string; slug: string };
 }) {
   const query = useSearchParams();
   // A navigation to a different car starts a new brief. Choosing dates leaves
   // the draft intact, including the renter’s reply preferences.
   const car = cityRequest ? "" : query.get("car") || "";
-  const q = cityRequest ? "" : query.get("q") || "";
+  const q = cityRequest ? tampaListing?.label || "" : query.get("q") || "";
   const initialCity = cityRequest && query.get("city") === "tampa" ? "Tampa, FL" : "";
   const via = cityRequest ? "city-request" : query.get("source") || "";
   const { assisted } = useMiami();
   const showRari = !cityRequest && !assisted && query.get("rari") === "1";
   const similar = via === "vehicle" && query.get("similar") === "1";
+  const topic = tampaListing || (via === "vehicle" && car && !similar) ? query.get("topic") : null;
+  const question = topic === "deposit"
+    ? "How much is the pickup deposit, and which payment methods do you accept?"
+    : topic === "mileage"
+      ? "How many miles are included each day, and what does each extra mile cost?"
+      : "";
   return (
     <Request
-      key={JSON.stringify([cityRequest, initialCity, car, q, showRari, similar, via])}
+      key={JSON.stringify([cityRequest, initialCity, car, q, showRari, similar, via, question, tampaListing?.slug])}
+      question={question}
+      tampaSlug={tampaListing?.slug}
       cityRequest={cityRequest}
       initialCity={initialCity}
       carId={car}
@@ -70,6 +80,8 @@ function Request({
   initialCity,
   carId,
   query,
+  question,
+  tampaSlug,
   via,
   showRari,
   similar,
@@ -80,6 +92,8 @@ function Request({
   initialCity: string;
   carId: string;
   query: string;
+  question: string;
+  tampaSlug?: string;
   via: string;
   showRari: boolean;
   similar: boolean;
@@ -98,7 +112,8 @@ function Request({
   const [view, setView] = useState<View>(preview && showRari ? "rari" : "request");
   const [preference, setPreference] = useState(chosen?.name || query.slice(0, 120));
   const [pickup, setPickup] = useState<string>(pickupOptions[0]);
-  const [notes, setNotes] = useState("");
+  const asking = !!question && !!(chosen || tampaSlug);
+  const [notes, setNotes] = useState(asking ? question : "");
   const [flexible, setFlexible] = useState(similar);
   useEffect(() => {
     if (via === "no-match" && !carId && requestDraft.current) setPreference(requestDraft.current);
@@ -168,6 +183,9 @@ function Request({
     const source = ["home", "collection", "vehicle", "garage", "journal", "no-match"].includes(via)
       ? via
       : "concierge";
+    // City requests have no Miami ID. Retain the partner's exact reference
+    // only while the guest is asking about the original Tampa listing.
+    const reference = tampaSlug && city.trim() === initialCity && preference.trim() === query ? " · " + tampaSlug : "";
     const result = await send({
       name: name.trim(),
       email: email.trim(),
@@ -177,7 +195,7 @@ function Request({
       end,
       phone: channel === "email" ? undefined : phone.trim(),
       ...(cityRequest ? { requestedCity: city.trim() } : { carId: requested?.id }),
-      preference: preference.trim(),
+      preference: preference.trim().slice(0, 120 - reference.length) + reference,
       pickup,
       flexible,
       notes: notes.trim() || undefined,
@@ -198,6 +216,18 @@ function Request({
     trackMiami("rari_handoff", {});
   }
 
+  const noteField = (
+    <label className={s.field}>
+      {asking ? "Your question" : "Anything else? · Optional"}
+      <textarea
+        rows={asking ? 3 : 2}
+        maxLength={140}
+        placeholder={requested ? "Will two carry-ons fit?" : "A convertible would be ideal"}
+        value={notes}
+        onChange={(e) => setNotes(e.target.value)}
+      />
+    </label>
+  );
   const offers: MiamiCar[] = [];
   if (!cityRequest && preview && !assisted && reply?.preview) {
     const days = tripDays(miami);
@@ -391,15 +421,18 @@ function Request({
         </div>
       ) : (
         <>
-          <Link className={s.back} href={cityRequest ? href("/", { city: "other" }) : href("/miami")}>
-            <Arrow back /> {cityRequest ? "Change location" : "Miami collection"}
+          <Link className={s.back} href={tampaSlug ? href("/florida", { city: "tampa" }) :
+            cityRequest ? href("/#featured", { city: "other" }) : href("/miami")}>
+            <Arrow back /> {tampaSlug ? "Tampa cars" : cityRequest ? "Change location" : "Miami collection"}
           </Link>
           <div className={`${s.split} ${cityRequest ? s.cityRequest : s.request}`}>
             <div className={s.intro}>
               <div>
                 <div className="dx-kicker">Drive Exotiq · Concierge</div>
                 <h1 tabIndex={-1} className="dx-title">
-                  {cityRequest ? (
+                  {tampaSlug ? (
+                    <>Ask about a <em>Tampa rental</em></>
+                  ) : cityRequest ? (
                     <>
                       Request a <em>city</em>
                     </>
@@ -442,7 +475,9 @@ function Request({
                 </figure>
               )}
               <p>
-                {cityRequest
+                {asking
+                  ? "We’ll check with the rental partner. This inquiry won’t reserve the car."
+                  : cityRequest
                   ? "Tell us your pickup city and preferred car. We’ll check your dates with local rental partners and get back to you."
                   : person
                     ? "Review your details before sending them to our team."
@@ -511,7 +546,7 @@ function Request({
                   </button>
                 </div>
               )}
-              {cityRequest ? (
+              {asking ? null : cityRequest ? (
                 <small>
                   Availability depends on local partners. This request doesn’t reserve a car or authorize a
                   charge.
@@ -530,6 +565,7 @@ function Request({
               className={s.inquiry}
             >
               <fieldset disabled={pending} className={s.stack}>
+                {asking && noteField}
                 {cityRequest && (
                   <div className={s.field}>
                     <label htmlFor="requested-city">City and state or country</label>
@@ -599,15 +635,7 @@ function Request({
                     exact location when we follow up.
                   </small>
                 )}
-                <label className={s.field}>
-                  Anything else? · Optional
-                  <input
-                    maxLength={140}
-                    placeholder={requested ? "Will two carry-ons fit?" : "A convertible would be ideal"}
-                    value={notes}
-                    onChange={(e) => setNotes(e.target.value)}
-                  />
-                </label>
+                {!asking && noteField}
                 <label className={s.check}>
                   <input type="checkbox" checked={flexible} onChange={(e) => setFlexible(e.target.checked)} />
                   I’m open to a similar car.
@@ -673,7 +701,7 @@ function Request({
                   className={"dx-primary " + s.cta}
                   pending={pending}
                   progress={preview ? "Checking details…" : "Sending…"}
-                  label={preview ? "Preview inquiry" : cityRequest ? "Send city request" : "Send inquiry"}
+                  label={preview ? "Preview inquiry" : asking ? "Send question" : cityRequest ? "Send city request" : "Send inquiry"}
                   prerequisite={start && end ? undefined : {
                     label: "Add trip dates",
                     icon: <Icon name="date" />,

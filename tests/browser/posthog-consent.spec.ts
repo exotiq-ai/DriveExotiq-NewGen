@@ -151,6 +151,29 @@ test.describe("PostHog consent lifecycle with isolated real SDK", () => {
     }
   }
 
+  test("an undecided guest can reach the expanded Florida booking action above consent", async ({ page, context }) => {
+    test.skip(process.env.POSTHOG_E2E_FLEET !== "1", "Requires a local assisted build with both catalogs.");
+    const result = await isolate(context, {});
+    await page.setViewportSize({ width: 390, height: 664 });
+    await page.goto(productionOrigin + "/florida");
+    const notice = page.getByRole("dialog", { name: "Cookie consent" });
+    await expect(notice.getByRole("button", { name: "Reject all" })).toBeVisible();
+    await expect(notice.getByRole("button", { name: "Accept all" })).toBeVisible();
+    await expect(notice.getByRole("button", { name: "Manage" })).toBeVisible();
+    await page.getByRole("button", { name: /^Tampa / }).first().click();
+    await page.locator("#florida-cars article button").first().click();
+    const action = page.locator("#selected-car a[href*='/book']");
+    await expect(action).toBeVisible();
+    await expect.poll(async () => {
+      const banner = await notice.boundingBox();
+      const button = await action.boundingBox();
+      return banner && button ? banner.y - (button.y + button.height) : -1;
+    }).toBeGreaterThanOrEqual(8);
+    await action.click({ trial: true });
+    expect(result.requests).toEqual([]);
+    expect(result.failures).toEqual([]);
+  });
+
   for (const market of ["miami", "tampa"] as const) {
     test(`marketplace ${market} car view and outbound click match the same verified listing`, async ({ page, context }) => {
       test.skip(process.env.POSTHOG_E2E_FLEET !== "1", "Requires a local assisted build with both catalogs.");
