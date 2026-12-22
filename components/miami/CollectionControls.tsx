@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef, type RefObject } from "react";
+import { useLayoutEffect, useRef, type RefObject } from "react";
 import { all, chooseMake, makeOptions, recoveryMake, type Filters } from "@/lib/miami/browse";
 import type { MiamiCar } from "@/lib/miami/catalog";
 import { DatePicker } from "./DatePicker";
 import { Icon } from "./Icon";
+import { useMiami } from "./MiamiProvider";
 import browse from "./Browse.module.css";
 
 type Cars = Omit<MiamiCar, "supplier">[];
@@ -35,6 +36,15 @@ function choices(values: string[], current: string) {
 
 export function CollectionControls({ market, cars, makeRef, filters, change, expanded, expand, canSort, order, sort }: Props) {
   const query = useRef<HTMLInputElement>(null);
+  const { ready } = useMiami();
+  // Native fields can be edited between first paint and hydration. Keep
+  // those edits in memory without submitting the search text in a URL.
+  useLayoutEffect(() => {
+    if (ready || filters.make || filters.query) return;
+    const make = makeRef.current?.value ?? "";
+    const term = query.current?.value ?? "";
+    if (make || term) change({ ...filters, make, query: term });
+  }, [ready, filters, makeRef, change]);
   const panelId = market.toLowerCase() + "-filters";
   const makes = makeOptions(cars, filters.body);
   const types = [...new Set(cars.filter((c) => !filters.make || c.brand === filters.make).map((c) => c.type))].sort();
@@ -65,7 +75,7 @@ export function CollectionControls({ market, cars, makeRef, filters, change, exp
         <div className={browse.dates}><DatePicker /></div>
         <div className={browse.refine}>
           <div className={browse.search}>
-            <button type="submit" aria-label="Search"><Icon name="search" /></button>
+            <button type="submit" aria-label="Search" disabled={!ready} aria-busy={!ready}><Icon name="search" /></button>
             <input
               type="search"
               aria-label="Make, model or color"

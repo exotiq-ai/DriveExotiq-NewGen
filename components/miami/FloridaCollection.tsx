@@ -119,7 +119,8 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
   }, [tampa]);
   const params = useSearchParams();
   const [city, setCity] = useState<City>(
-    !tampaPaused && params.get("city") === "tampa" ? "Tampa" : "All Florida",
+    !tampaPaused && params.get("city") === "tampa" ? "Tampa"
+      : !miamiPaused && params.get("city") === "miami" ? "Miami" : "All Florida",
   );
   const [filters, setFilters] = useState(all);
   const makeRef = useRef<HTMLSelectElement>(null);
@@ -127,7 +128,9 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
   const [sort, setSort] = useState("");
   const range = start + "/" + end;
   const { limit, setLimit } = useInventoryPage(range);
-  const [selected, setSelected] = useState("");
+  // A first tap can precede React on a cold connection. A native GET can
+  // request a card, but only the current filtered fleet can resolve its key.
+  const [selected, setSelected] = useState(() => params.get("listing") ?? "");
   const [attempt, setAttempt] = useState(0);
   const fleet = floridaListings(cars, tampa, search);
   const inCity = (item: FloridaListing) => city === "All Florida" || item.city === city;
@@ -192,6 +195,12 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
       </section>
     );
   }
+  const trip = dated && (
+    <>
+      <input type="hidden" name="start" value={start} />
+      <input type="hidden" name="end" value={end} />
+    </>
+  );
   return (
     <div className={`dx-wrap ${s.page}`}>
       <div className={s.heading}>
@@ -207,13 +216,18 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
         </div>
       ) : (
         <div role="group" aria-label="Filter by pickup city" className={f.cities}>
+          <form id="florida-city" action="/florida" method="get" hidden>{trip}</form>
           {cities.map((value) => (
             <button
               key={value}
               className="dx-pill"
-              type="button"
+              form="florida-city"
+              type="submit"
+              name="city"
+              value={markets[value]}
               aria-pressed={value === city}
-              onClick={() => {
+              onClick={(event) => {
+                event.preventDefault();
                 if (value === city) return;
                 setCity(value);
                 setLimit();
@@ -263,6 +277,10 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
           <a href={href("/florida")} className="dx-textlink">Try again</a>
         </p>
       )}
+      <form id="florida-choice" action="/florida" method="get" hidden>
+        {trip}
+        {city !== "All Florida" && <input type="hidden" name="city" value={markets[city]} />}
+      </form>
       <InventoryGrid id="florida-cars" total={results.length} limit={limit} setLimit={setLimit}
         onClickCapture={remember}>
         {results.slice(0, limit).map((item, index) => {
@@ -272,11 +290,15 @@ export function FloridaCollection({ tampa }: { tampa: TampaCar[] }) {
           return (
             <article key={keyFor(item)} className={s.card}>
               <button
-                type="button"
+                form="florida-choice"
+                type="submit"
+                name="listing"
+                value={keyFor(item)}
                 className={`${s.cardLink} ${f.card}`}
                 aria-expanded={open}
                 aria-controls={open ? "selected-car" : undefined}
-                onClick={() => {
+                onClick={(event) => {
+                  event.preventDefault();
                   setSelected(open ? "" : keyFor(item));
                   setAttempt((n) => n + 1);
                 }}
