@@ -32,7 +32,8 @@ for (const method of ["GET", "PATCH", "POST"]) {
 }
 const home = await page("/");
 assert.match(home, /data-site-experience="astra"/);
-assert.match(home, /Find cars/);
+assert.match(home, /Find rental cars/);
+assert.match(home, /Explore Miami rentals/);
 // An early selection before hydration could leave the link pointing at Miami.
 assert.match(home, /<select[^>]*aria-label="Pickup location"[^>]*disabled/);
 assert.match(home, /value="other"/);
@@ -64,7 +65,7 @@ const collection = await page("/miami" + dates);
 const hosted = collection.includes("Team preview · Booking opens the live Exotiq site");
 const assisted = hosted || (collection.includes("Sample collection") && !home.includes("Meet Rari"));
 if (hosted) {
-  assert.ok(collection.includes('href="/florida' + htmlDates + '"'));
+  assert.doesNotMatch(collection, /View all Florida/);
   const florida = await page("/florida" + dates);
   assert.match(florida, /Filter by pickup city/);
   assert.ok(florida.includes('href="/request-city' + htmlDates + '"'));
@@ -76,6 +77,7 @@ if (hosted) {
 }
 assert.match(collection, /role="search" aria-label="Search Miami cars"/);
 assert.match(collection, /type="search" aria-label="Make, model or color"/);
+assert.match(collection, /<select[^>]*aria-label="Make"/);
 assert.equal(collection.match(/aria-label="Save [^"]+ to My Garage"/g)?.length, 12);
 assert.doesNotMatch(collection, /From \$0\/day/i);
 assert.match(await page("/miami" + dates + "&scenario=timeout"), /Try again/);

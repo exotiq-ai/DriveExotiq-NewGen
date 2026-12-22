@@ -11,7 +11,7 @@ const { cars } = await import("@/lib/miami/server/preview-fleet");
 const { listingFor } = await import("@/lib/miami/catalog");
 const { stories } = await import("@/lib/miami/stories");
 const { buildLlmsText } = await import("@/lib/llms");
-const { all, catalogQuery, matchingCars } = await import("@/lib/miami/browse");
+const { all, catalogQuery, matchingCars, makeOptions, recoveryMake, chooseMake } = await import("@/lib/miami/browse");
 
 test("Tampa searches open only the operator storefront and carry only valid trip dates", () => {
   const today = "2026-12-16";
@@ -51,6 +51,27 @@ test("Miami search combines makes, colors, model variants and provider years wit
   assert.equal(catalogQuery(purple, "   purosangue purple  "), "Purosangue Purple");
   assert.equal(catalogQuery(purple, "Ferrari name@example.com"), "");
   assert.equal(catalogQuery(undefined, "custom request"), "");
+});
+
+test("make choices and recovery keep the eligible fleet and never guess a different manufacturer", () => {
+  const red = { ...cars[0], brand: "Ferrari", model: "F8 Spider", name: "Ferrari F8 Spider", type: "Convertibles", color: "Red" };
+  const fleet = [red, { ...red, id: "ferrari-f8-spider-2" },
+    { ...red, brand: "Lamborghini", name: "Lamborghini Urus", type: "SUVs" },
+    { ...red, brand: "Rolls-Royce", name: "Rolls-Royce Dawn" }];
+  assert.deepEqual(makeOptions(fleet, ""), ["Ferrari", "Lamborghini", "Rolls-Royce"]);
+  assert.deepEqual(makeOptions(fleet, "SUVs"), ["Lamborghini"]);
+  assert.equal(recoveryMake(fleet, { ...all, query: "ferrari 458" }), "Ferrari");
+  assert.equal(recoveryMake(fleet, { ...all, query: "458", make: "Ferrari" }), "Ferrari");
+  assert.equal(recoveryMake(fleet, { ...all, query: "Ferr" }), "");
+  assert.equal(recoveryMake(fleet, { ...all, query: "Rolls Royce Ghost" }), "Rolls-Royce");
+  assert.equal(recoveryMake(fleet.slice(2), { ...all, query: "Ferrari 458" }), "");
+  assert.equal(recoveryMake([], { ...all, make: "Ferrari" }), "");
+  assert.deepEqual(chooseMake(fleet, { ...all, query: "458" }, "Ferrari"), { ...all, make: "Ferrari" });
+  assert.deepEqual(chooseMake(fleet, { ...all, query: "red" }, "Ferrari"), { ...all, query: "red", make: "Ferrari" });
+  assert.equal(matchingCars(fleet, { ...all, query: "rr" }).length, 1);
+  assert.equal(catalogQuery(fleet[2], "lambo"), "Lamborghini");
+  assert.equal(catalogQuery(fleet[3], "rr"), "Rolls-Royce");
+  assert.equal(catalogQuery(fleet[2], "lambo guest@example.com"), "");
 });
 
 test("Miami calendar uses Miami midnight and rejects past, partial, impossible and reversed dates", () => {

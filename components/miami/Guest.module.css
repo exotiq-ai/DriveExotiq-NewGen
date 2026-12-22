@@ -113,6 +113,7 @@
   font-weight: 500;
   min-width: 0;
 }
+.field textarea,
 .field input,
 .field select {
   display: block;
@@ -125,6 +126,9 @@
   min-height: 48px;
   min-width: 0;
   font: 400 max(16px, 1em)/1.35 var(--dx-copy);
+}
+.field textarea {
+  resize: vertical;
 }
 .select {
   position: relative;
@@ -146,19 +150,19 @@
   pointer-events: none;
 }
 @media (hover: hover) {
-  .field :is(input, select):enabled:hover {
+  .field :is(input, select, textarea):enabled:hover {
     border-color: var(--dx-muted);
   }
 }
-.field :is(input, select):disabled,
+.field :is(input, select, textarea):disabled,
 .page :disabled .check {
   opacity: 0.7;
   cursor: progress;
 }
-.field input::placeholder {
+.field :is(input, textarea)::placeholder {
   color: #a4a7ae;
 }
-.field :is(input, select):focus-visible {
+.field :is(input, select, textarea):focus-visible {
   border-color: var(--dx-blue);
 }
 .check {

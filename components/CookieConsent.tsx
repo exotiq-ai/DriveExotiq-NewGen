@@ -55,8 +55,10 @@ export default function CookieConsent({ miami = false }: { miami?: boolean }) {
   // Guests can search from the marketplace hero without scrolling. Offer
   // the choice there after initial render, before an internal navigation.
   const onFilm = pathname === "/";
-  // The compact bar leaves the rental search and playback controls reachable.
-  const slim = onFilm && (miami || isMobile);
+  // Keep the same choices and footprint from the film through the rental
+  // pages. A taller notice on the next route can obscure booking actions.
+  const rental = miami && /^\/(miami|florida|request-city)(?:\/|$)/.test(pathname);
+  const slim = rental || (onFilm && (miami || isMobile));
 
   useEffect(() => {
     if (!shouldPromptConsent(isPreview, analyticsEnabled, hasConsented())) return;

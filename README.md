@@ -49,6 +49,8 @@ npm run test:e2e
 
 Browser tests use Playwright-managed Chromium for desktop/mobile and WebKit for mobile Safari coverage. Install them with `npx playwright install chromium webkit` if missing. The managed Chromium keeps tests independent of the system Chrome updater. Set `E2E_BASE_URL` to test another preview, and `E2E_FIREFOX=1` to include an installed Playwright Firefox browser. Browser emulation does not replace checks on physical phones.
 
+For a local Miami preview in assisted mode with the public catalog connected, run `node tests/miami-browse.mjs http://127.0.0.1:4317`. It checks make and model search, dated links, listing changes, retries, deposit questions and Back in WebKit and Chromium. The browser allows only local reads and simulated pickup responses. The test expects a numbered F8 listing and a missing Ferrari 458. Use `CHECK_F8_SLUG` for another numbered F8 if the catalog changes.
+
 ## Media
 
 Versioned delivery files live in `public/media/v2/`; original masters and generation references stay outside this application. `scripts/encode-media.mjs` rebuilds camera videos (`--camera`), the portrait canvas (`--portrait-master`), hero deliveries (`--hero`) and responsive images (`--posters`). See [the media plan](docs/plans/2026-09-08-media-resolution.md) for sources and [media QA](docs/media-qa.md) for measured results.

@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import Arrow from "@/components/ui/Arrow";
 import { BusyMark, LinkArrow, NavigationProgress } from "./ActionFeedback";
 import { handoffLink, handoffUrl } from "@/lib/miami/handoff";
-import type { Pickup } from "@/lib/miami/pickup";
+import type { PickupResult } from "@/lib/miami/pickup";
 import { useCarView } from "@/lib/miami/analytics";
 import { listingDetails, type MiamiCar } from "@/lib/miami/catalog";
 import { bookingUrl, startingRate, type MiamiQuote } from "@/lib/miami/quotes";
@@ -15,10 +15,11 @@ import { useMiami } from "./MiamiProvider";
 import { SaveCar } from "./VehicleCard";
 import { FleetImage } from "./FleetImage";
 import { RelatedRentals } from "./RelatedRentals";
+import { RentalTerms } from "./RentalTerms";
 import { checkPrice, useTripQuote } from "./TripPrice";
 import styles from "./Collection.module.css";
 
-type Props = { reference?: string; car: MiamiCar; photos: string[]; pickup: Pickup | null; missing: boolean };
+type Props = PickupResult & { reference?: string; car: MiamiCar; photos: string[] };
 
 function Gallery({ car, photos }: Pick<Props, "car" | "photos">) {
   const [selected, select] = useState(0);
@@ -69,7 +70,7 @@ function Pricing({ quote, car }: { quote: MiamiQuote; car: MiamiCar }) {
           : quote.state === "daily"
             ? sample
               ? "Sample daily rate"
-              : "Starting rate before taxes and fees."
+              : "Before taxes and fees"
             : quote.state === "timeout"
               ? "We couldn’t confirm the total. Try again or ask our team to check."
               : quote.state === "unavailable"
@@ -84,12 +85,12 @@ function Pricing({ quote, car }: { quote: MiamiQuote; car: MiamiCar }) {
   );
 }
 
-export function VehicleDetail({ car, photos, pickup, missing, reference }: Props) {
+export function VehicleDetail({ car, photos, pickup, missing, unverified, mileage, reference }: Props) {
   const search = useMiami();
   const { href, start, end } = search;
-  const { quote, key, update } = useTripQuote(car, !missing);
+  const { quote, key, update } = useTripQuote(car, !missing && !unverified);
   const removed = missing || quote.state === "removed";
-  const destination = removed ? null : bookingUrl(car, search, quote);
+  const destination = removed || unverified ? null : bookingUrl(car, search, quote);
   const request = href("/miami/concierge", { car: car.id, source: "vehicle", scenario: "" });
   const similar = href("/miami/concierge", {
     ...(removed ? { q: car.name } : { car: car.id }),
@@ -129,7 +130,7 @@ export function VehicleDetail({ car, photos, pickup, missing, reference }: Props
   }
 
   return (
-    <div className={`dx-wrap ${styles.page}`}>
+    <div className={`dx-wrap ${styles.page} ${styles.vehicle}`}>
       <Link href={href("/miami")} className={`dx-textlink ${styles.back}`}>
         <svg
           width="20"
@@ -168,6 +169,11 @@ export function VehicleDetail({ car, photos, pickup, missing, reference }: Props
           <div className={styles.detail}>
             <Gallery key={car.id} car={car} photos={photos} />
             <section className={`${styles.panel} ${styles.quote}`} aria-label="Rental details">
+              {unverified ? (
+                <p className={styles.price} role="status">We couldn’t verify this listing. Try again or ask our concierge.</p>
+              ) : (
+                <Pricing quote={quote} car={car} />
+              )}
               <div className={styles.detailsGroup}>
                 <strong className={styles.pickup}>
                   <Icon name="pin" />
@@ -178,24 +184,16 @@ export function VehicleDetail({ car, photos, pickup, missing, reference }: Props
                   <DatePicker />
                 </div>
               </div>
-              <Pricing quote={quote} car={car} />
-              <div className={styles.detailsGroup}>
-                {destination && (
-                  <p>
-                    Check availability and your trip total on Exotiq, then request a reservation.
-                  </p>
-                )}
-                <p className={styles.note}>
-                  Review mileage, driver requirements and any refundable deposit before you submit.
-                </p>
-              </div>
+              {!unverified && !search.sample && <RentalTerms market="miami" slug={car.slug} mileage={mileage} />}
               <div className={styles.actions}>
                 {previous && (
                   <p role="status">
                     The total changed from {previous}. Review the new price before continuing.
                   </p>
                 )}
-                {destination && dated && search.live ? (
+                {unverified ? (
+                  <a className="dx-primary" href={href("/miami/" + car.id)}>Try again <Arrow /></a>
+                ) : destination && dated && search.live ? (
                   <button
                     type="button"
                     className="dx-primary"
@@ -237,11 +235,15 @@ export function VehicleDetail({ car, photos, pickup, missing, reference }: Props
                     </Link>
                   </>
                 )}
-                <p className={styles.note}>
-                  {destination && search.mode === "preview"
-                    ? "Opens the live Exotiq site. For testing, stop before submitting a request."
-                    : "No charge or reservation at this step."}
-                </p>
+                {destination && (
+                  <p className={styles.note}>
+                    {search.mode === "preview"
+                      ? "Opens live Exotiq. Stop before submitting a request."
+                      : dated && search.live
+                        ? "Review your trip on Exotiq before requesting the car."
+                        : "See availability and your trip total on Exotiq."}
+                  </p>
+                )}
               </div>
             </section>
           </div>

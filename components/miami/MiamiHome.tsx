@@ -29,7 +29,7 @@ function RentalSearch() {
   const { path, paused } = searchDestination(city, pausedMarkets, start, end, today);
   const tampa = city === "tampa" && !paused;
   const preview = mode === "preview";
-  const action = paused ? "Ask the concierge" : city === "other" ? "Request a city" : "Find cars";
+  const action = paused ? "Ask the concierge" : city === "other" ? "Request a city" : "Find rental cars";
 
   return (
     <div className="dx-search" role="search" aria-label="Find rental cars">
@@ -130,7 +130,7 @@ function Hero() {
         <svg viewBox="0 0 24 34" fill="none" stroke="currentColor" aria-hidden="true">
           <path d="M12 2v29m-8-8 8 8 8-8" />
         </svg>
-        The Miami Collection
+        Explore Miami rentals
       </a>
     </section>
   );
@@ -251,7 +251,7 @@ const questions = [
   ],
   [
     "What’s in the trip total?",
-    "The rental, taxes and mandatory fees for your dates. The refundable damage deposit is separate.",
+    "The rental, taxes and mandatory fees for your dates. The rental partner sets any separate pickup deposit.",
   ],
   [
     "Can you deliver to my hotel or the airport?",
@@ -263,13 +263,13 @@ const questions = [
   ],
   [
     "How do mileage, insurance and cancellations work?",
-    "These vary by car. Check the mileage allowance, extra-mile rate, insurance requirements and cancellation terms in your quote before paying.",
+    "Check the car’s listing for mileage and extra-mile rates. Ask the rental partner about insurance and review the cancellation policy before you request the car.",
   ],
 ];
 
 const steps = [
   ["Pick your car.", "Choose your dates and compare rates."],
-  ["Book it.", "Check the total and request the car."],
+  ["Request the car.", "Review your trip total on Exotiq."],
   ["Grab the keys.", "Meet at the confirmed pickup spot."],
 ];
 

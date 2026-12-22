@@ -5,7 +5,7 @@ import { getMiamiMode, getPausedCars, getPausedMarkets, hasMiamiReads, type Mark
 import { tampaSupplier, type TampaCar } from "@/lib/miami/florida";
 import type { PickupResult } from "@/lib/miami/pickup";
 import { tripDays } from "@/lib/miami/quotes";
-import { publicPhoto, publicPickup, toFleet, toTampaFleet } from "@/lib/miami/server/catalog";
+import { publicMileage, publicPhoto, publicPickup, toFleet, toTampaFleet } from "@/lib/miami/server/catalog";
 
 type Read = "public_team_fleet" | "public_vehicle_by_slug" | "public_fleet_busy" | "public_vehicle_quote";
 type Row = Record<string, unknown>;
@@ -82,7 +82,8 @@ async function vehicleRow(city: Market, slug: string) {
 
 function locationFor(row: Row | null): PickupResult {
   if (!row) return { pickup: null, missing: true };
-  return { pickup: publicPickup(row), missing: false };
+  const mileage = publicMileage(row);
+  return { pickup: publicPickup(row), missing: false, ...(mileage && { mileage }) };
 }
 
 export async function getVehiclePickup(city: Market, slug: string) {
@@ -100,7 +101,7 @@ export const getVehicleDetail = requestCache(async function getVehicleDetail(car
       : [];
     return { photos: [...new Set([car.image, ...photos])].slice(0, 10), ...locationFor(row) };
   } catch {
-    return fallback;
+    return { ...fallback, unverified: true };
   }
 });
 
