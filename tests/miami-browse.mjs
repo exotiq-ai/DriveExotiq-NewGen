@@ -33,12 +33,14 @@ async function run(engine, width, height) {
     const activate = (loc) => phone ? loc.tap() : loc.click();
     const search = page.getByRole("searchbox");
     const make = page.getByRole("combobox", { name: "Make", exact: true });
+    const submit = page.getByRole("button", { name: "Search", exact: true });
     const go = async (path) => {
       const response = await page.goto(base.origin + path + dates, { waitUntil: "domcontentloaded" });
       assert.equal(response.status(), 200);
       await page.locator('[data-miami-mode="preview"] .dx-alert').filter({ hasText: "Team preview" }).waitFor();
       await page.evaluate(() => document.fonts.ready);
       await expect(make).toBeVisible();
+      await expect(submit).toBeEnabled();
       await expect(page.locator('main button[aria-haspopup="dialog"]')).toBeVisible();
     };
     const checkLayout = async () => {
@@ -142,6 +144,46 @@ async function run(engine, width, height) {
     await page.goBack();
     await expect(city("Tampa")).toHaveAttribute("aria-pressed", "true");
     await expect(booking).toBeVisible();
+
+    // React can arrive after the first tap on a slow phone. Hold the scripts,
+    // not a timer, so both the native action and the hydrated result are tested.
+    const beforeHydration = async (path, act) => {
+      const scripts = Promise.withResolvers();
+      const hold = async (route) => {
+        await scripts.promise;
+        await route.fallback();
+      };
+      await page.route("**/_next/static/chunks/**", hold);
+      try {
+        await page.goto(base.origin + path + dates, { waitUntil: "domcontentloaded" });
+        await expect(submit).toBeDisabled();
+        await act();
+      } finally {
+        scripts.resolve();
+        await page.unroute("**/_next/static/chunks/**", hold);
+      }
+      await expect(submit).toBeEnabled();
+    };
+    await beforeHydration("/miami", async () => {
+      await make.selectOption("Ferrari");
+      await search.fill("F8");
+      await search.press("Enter");
+    });
+    await expect(make).toHaveValue("Ferrari");
+    await expect(search).toHaveValue("F8");
+    await expect(row).toBeVisible();
+    await checkLayout();
+    await beforeHydration("/florida", async () => {
+      await activate(city("Tampa"));
+      await expect(city("Tampa")).toHaveAttribute("aria-pressed", "true");
+      await activate(first);
+      await expect(panel).toContainText("Checking rental details");
+      await expect(booking).toHaveCount(0);
+    });
+    await expect(booking).toBeVisible();
+    assert.equal(requested[0], "tampa");
+    assert.equal(new URL(page.url()).searchParams.get("listing"), "Tampa/" + requested[1]);
+    await expect(booking).toHaveAttribute("href", rent + "/exotics-by-the-bay/" + requested[1] + "/book" + dates);
     assert.deepEqual(errors, []);
     console.log(engine.name(), width, "Miami and Florida browsing passed.");
   } finally {
