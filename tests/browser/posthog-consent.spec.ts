@@ -115,11 +115,13 @@ test.describe("PostHog consent lifecycle with isolated real SDK", () => {
 
   async function consentAnalytics(page: Page, enabled = true) {
     const dialog = page.getByRole("dialog", { name: "Cookie consent" });
-    if (!await dialog.isVisible()) await page.getByRole("button", { name: "Cookie Settings", exact: true }).click();
-    const toggle = dialog.getByRole("button", { name: "Analytics cookies", exact: true });
-    if (!await toggle.isVisible()) await dialog.getByRole("button", { name: "Manage", exact: true }).click();
+    if (await dialog.isVisible()) await dialog.getByRole("button", { name: /^Manage( cookies)?$/ }).click();
+    else await page.getByRole("button", { name: "Cookie Settings", exact: true }).click();
+    const panel = page.getByRole("dialog", { name: "Cookie settings" });
+    const toggle = panel.getByRole("button", { name: "Analytics cookies", exact: true });
     if ((await toggle.getAttribute("aria-pressed") === "true") !== enabled) await toggle.click();
-    await dialog.getByRole("button", { name: "Save preferences", exact: true }).click();
+    await panel.getByRole("button", { name: "Save preferences", exact: true }).click();
+    await expect(panel).not.toBeVisible();
     await expect(dialog).not.toBeVisible();
     expect(await page.evaluate(key => JSON.parse(localStorage.getItem(key)!).analytics, consentKey)).toBe(enabled);
   }
@@ -151,6 +153,34 @@ test.describe("PostHog consent lifecycle with isolated real SDK", () => {
     }
   }
 
+  test("the cookie panel discards unsaved edits and remembers a one-tap refusal", async ({ page, context }) => {
+    const result = await isolate(context);
+    await page.goto(productionOrigin + "/blog");
+    const bar = page.getByRole("dialog", { name: "Cookie consent" });
+    const panel = page.getByRole("dialog", { name: "Cookie settings" });
+    const manage = bar.getByRole("button", { name: /^Manage( cookies)?$/ });
+    await manage.click();
+    const ads = panel.getByRole("button", { name: "Marketing cookies" });
+    await expect(ads).toHaveAttribute("aria-pressed", "false");
+    await expect(panel.getByRole("button", { name: "Analytics cookies" })).toHaveAttribute("aria-pressed", "false");
+    await ads.click();
+    await expect(ads).toHaveAttribute("aria-pressed", "true");
+    await page.keyboard.press("Escape");
+    await expect(panel).not.toBeVisible();
+    expect(await page.evaluate(key => localStorage.getItem(key), consentKey)).toBeNull();
+    await manage.click();
+    await expect(ads).toHaveAttribute("aria-pressed", "false");
+    await panel.getByRole("button", { name: "Close without saving" }).click();
+    await bar.getByRole("button", { name: "Reject all" }).click();
+    await expect(bar).not.toBeVisible();
+    const saved = await page.evaluate(key => JSON.parse(localStorage.getItem(key)!), consentKey);
+    expect(saved).toMatchObject({ analytics: false, marketing: false });
+    await page.getByRole("button", { name: "Cookie Settings", exact: true }).click();
+    await expect(panel).toBeVisible();
+    await expect(panel.getByRole("button", { pressed: true })).toHaveCount(0);
+    expect(result.requests).toEqual([]);
+  });
+
   test("an undecided guest can reach the expanded Florida booking action above consent", async ({ page, context }) => {
     test.skip(process.env.POSTHOG_E2E_FLEET !== "1", "Requires a local assisted build with both catalogs.");
     const result = await isolate(context, {});
@@ -159,7 +189,7 @@ test.describe("PostHog consent lifecycle with isolated real SDK", () => {
     const notice = page.getByRole("dialog", { name: "Cookie consent" });
     await expect(notice.getByRole("button", { name: "Reject all" })).toBeVisible();
     await expect(notice.getByRole("button", { name: "Accept all" })).toBeVisible();
-    await expect(notice.getByRole("button", { name: "Manage" })).toBeVisible();
+    await expect(notice.getByRole("button", { name: /^Manage( cookies)?$/ })).toBeVisible();
     await page.getByRole("button", { name: /^Tampa / }).first().click();
     await page.locator("#florida-cars article button").first().click();
     const action = page.locator("#selected-car a[href*='/book']");

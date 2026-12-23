@@ -16,7 +16,7 @@ export default function CookiesPage() {
     <LegalLayout
       title="Cookie Policy"
       subtitle="Cookies and Browser Storage on driveexotiq.com"
-      lastUpdated={miami ? "December 15, 2026" : "November 1, 2026"}
+      lastUpdated="December 22, 2026"
     >
       <p>
         This Cookie Policy explains how Drive Exotiq uses cookies and browser storage on
@@ -27,10 +27,10 @@ export default function CookiesPage() {
 
       <h3>Cookie Choices</h3>
       <p>
-        Your choices are saved in your browser&rsquo;s local storage under
-        driveexotiq_cookie_consent. This stores your functional, analytics and marketing
-        preferences and the time you saved them. It has no automatic expiry;
-        clearing your browser&rsquo;s site data removes it.
+        We save your analytics and marketing choices and the time you chose them
+        on this device, in local storage under driveexotiq_cookie_consent.
+        Your choices stay in place until you change them or clear site data.
+        If storage is unavailable, your choices last until you reload or leave the site.
       </p>
       {miami ? <p>
         When you save or reopen cars, My Garage keeps vehicle identifiers in
@@ -131,9 +131,10 @@ export default function CookiesPage() {
 
       <h2>Article II: Your Choices</h2>
       <p>
-        Cookie consent banner on first visit: accept all, reject non-essential,
-        or customize. Change anytime via &ldquo;Cookie Settings&rdquo; in
-        footer.
+        Analytics and marketing cookies are off until you allow them. You can accept
+        or reject both, or manage them separately. To change your mind, open Cookie
+        Settings in the footer. Global Privacy Control and Do Not Track signals
+        keep both off while active.
       </p>
 
       <h2>Article III: State Disclosures</h2>

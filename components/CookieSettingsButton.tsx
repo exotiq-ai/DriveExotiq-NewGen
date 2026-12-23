@@ -12,6 +12,7 @@ export default function CookieSettingsButton({
   return (
     <button
       type="button"
+      aria-haspopup="dialog"
       onClick={() => window.dispatchEvent(new Event("open-cookie-settings"))}
       className={className}
     >
