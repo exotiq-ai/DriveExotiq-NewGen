@@ -19,6 +19,14 @@
 html {
   scroll-padding-top: 100px;
 }
+/* Keep the current action and both footers reachable above the cookie notice. */
+html:has([data-film-consent]) {
+  --dx-consent-space: calc(var(--cookie-height, 70px) + 12px);
+  scroll-padding-bottom: var(--dx-consent-space);
+}
+body:has(dialog[aria-labelledby="cookie-title"][open]) {
+  overflow: hidden;
+}
 body {
   background: var(--site-black);
   color: var(--site-ivory);
@@ -341,6 +349,7 @@ body {
   font-weight: 400;
 }
 .site-footer {
+  padding-bottom: var(--dx-consent-space, 0px);
   position: relative;
   overflow: hidden;
   color: var(--site-ivory);

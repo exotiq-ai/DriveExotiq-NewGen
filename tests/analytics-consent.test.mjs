@@ -36,3 +36,31 @@ test('legacy analytics choices and malformed marketing values cannot grant marke
   }
   delete globalThis.window; delete globalThis.localStorage;
 });
+
+test('a failed write still revokes an older grant and the next successful save persists', () => {
+  const events = [];
+  let stored = JSON.stringify({ functional: true, analytics: true, marketing: true, timestamp: '2026-12-19' });
+  globalThis.window = { dispatchEvent: event => events.push(event.detail) };
+  globalThis.localStorage = {
+    getItem: () => stored,
+    setItem() { throw new Error('Quota exceeded'); },
+    removeItem() { stored = null; },
+  };
+  try {
+    assert.equal(consent.getConsentPreferences().marketing, true);
+    consent.rejectNonEssential();
+    assert.equal(stored, null);
+    assert.equal(consent.getConsentPreferences().analytics, false);
+    assert.equal(consent.getConsentPreferences().marketing, false);
+    assert.equal(events.length, 1);
+    globalThis.localStorage.setItem = (key, value) => { stored = value; };
+    assert.equal(consent.setConsentPreferences({ functional: false, analytics: true, marketing: false }), true);
+    assert.equal(JSON.parse(stored).analytics, true);
+    assert.equal(consent.getConsentPreferences().marketing, false);
+    assert.equal(events.length, 2);
+  } finally {
+    consent.clearConsent();
+    delete globalThis.window;
+    delete globalThis.localStorage;
+  }
+});

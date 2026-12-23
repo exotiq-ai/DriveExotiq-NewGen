@@ -1,0 +1,314 @@
+.dock,
+.panel,
+.temporary {
+  --line: #3e4248;
+  --ink: #f7f4eb;
+  --secondary: #bdc1c9;
+  font: 400 14px/1.45 var(--font-sans), sans-serif;
+  letter-spacing: -0.01em;
+  color: var(--ink);
+  color-scheme: dark;
+}
+.dock,
+.temporary {
+  position: fixed;
+  inset: auto 0 0;
+  z-index: 9999;
+  padding: 0 12px max(8px, env(safe-area-inset-bottom));
+  pointer-events: none;
+}
+.notice,
+.temporary {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 18px;
+  width: fit-content;
+  max-width: 100%;
+  margin: auto;
+  pointer-events: auto;
+  padding: 6px 7px 6px 18px;
+  background: #141619;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  box-shadow: 0 6px 26px #0003;
+}
+.temporary {
+  bottom: max(12px, env(safe-area-inset-bottom));
+  max-width: calc(100% - 24px);
+}
+.actions,
+.save {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 550;
+}
+.actions {
+  flex-shrink: 0;
+}
+.choice,
+.manage,
+.close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 44px;
+}
+.short {
+  display: none;
+}
+.manage > span:last-child,
+.temporary .manage,
+.policy a {
+  color: var(--site-blue);
+  text-decoration: underline;
+  text-decoration-thickness: 1px;
+  text-underline-offset: 4px;
+  text-decoration-color: #a6d3e780;
+}
+.manage {
+  padding-inline: 6px;
+  margin-right: 5px;
+}
+.choice {
+  flex: 1;
+  min-width: 98px;
+  border: 1px solid #6a7076;
+  border-radius: var(--site-control-radius);
+  padding: 8px 13px;
+  white-space: nowrap;
+  background: #202327;
+}
+.dock :focus-visible,
+.panel :focus-visible,
+.temporary :focus-visible {
+  outline: 2px solid var(--site-blue);
+  outline-offset: 2px;
+}
+.panel {
+  margin: auto;
+  padding: 0;
+  inset: 0;
+  width: min(480px, 100% - 32px);
+  max-width: none;
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  background: #121417;
+  border: 1px solid var(--line);
+  border-radius: 7px;
+  box-shadow: 0 18px 88px #0007;
+}
+.panel::backdrop {
+  background: #030506b5;
+  backdrop-filter: blur(7px);
+}
+.sheet {
+  padding: 24px 28px 28px;
+}
+.sheet header,
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 20px;
+}
+.sheet h2 {
+  font: 550 30px/1.1 var(--font-display), sans-serif;
+  letter-spacing: -0.045em;
+}
+.close {
+  width: 44px;
+  margin-right: -10px;
+  flex-shrink: 0;
+}
+.lead,
+.signal,
+.row span span,
+.policy {
+  color: var(--secondary);
+  text-wrap: pretty;
+}
+.lead,
+.signal {
+  margin: 5px 0 20px;
+  max-width: 41ch;
+  font-size: 15px;
+}
+.signal {
+  color: var(--site-blue);
+}
+.row {
+  text-align: left;
+  width: 100%;
+  border-top: 1px solid var(--line);
+  padding: 18px 0;
+}
+.row strong {
+  display: block;
+  font-size: 16px;
+  font-weight: 550;
+  margin-bottom: 5px;
+}
+.toggle {
+  box-sizing: border-box;
+  flex: 0 0 44px;
+  display: flex;
+  padding: 4px;
+  border-radius: 14px;
+  border: 1px solid #888e96;
+  background: #24282d;
+}
+.toggle::before {
+  content: "";
+  width: 16px;
+  height: 16px;
+  background: var(--ink);
+  border-radius: 50%;
+}
+.row[aria-pressed="true"] .toggle,
+.save .choice:last-child {
+  color: #101a22;
+  background: var(--site-blue);
+  border-color: var(--site-blue);
+}
+.row[aria-pressed="true"] .toggle::before {
+  transform: translateX(18px);
+  background: #101a22;
+}
+.policy {
+  border-top: 1px solid var(--line);
+  font-size: 13px;
+  padding: 16px 0 22px;
+}
+.policy a {
+  display: inline-block;
+  padding: 10px 0;
+  margin-block: -10px;
+}
+.save .choice {
+  min-height: 48px;
+}
+.save .choice:last-child {
+  flex: 1.45;
+}
+@media (hover: hover) {
+  .choice:hover,
+  .row:hover .toggle {
+    border-color: var(--site-blue);
+  }
+  .choice:hover {
+    background: #2b343b;
+  }
+  .save .choice:last-child:hover {
+    background: #bee1f0;
+  }
+  .policy a:hover,
+  .manage:hover > span:last-child {
+    text-decoration-color: currentColor;
+  }
+  .close:hover,
+  .row:hover strong {
+    color: var(--site-blue);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .choice,
+  .manage,
+  .row strong,
+  .toggle,
+  .toggle::before,
+  .close {
+    transition: transform 180ms var(--site-ease), background-color 180ms, color 180ms, border-color 180ms;
+  }
+  .notice,
+  .panel[open] {
+    animation: appear 210ms var(--site-ease);
+  }
+  @keyframes appear {
+    from { opacity: 0; transform: translateY(5px); }
+  }
+}
+@media (max-width: 719px) {
+  .dock {
+    padding: 0;
+  }
+  .notice {
+    width: 100%;
+    padding: 8px max(16px, env(safe-area-inset-right)) max(8px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    border-width: 1px 0 0;
+    border-radius: 0;
+  }
+  .question {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+  .actions {
+    width: min(100%, 454px);
+    margin-inline: auto;
+  }
+  .short {
+    display: inline;
+  }
+  .actions .manage {
+    flex: 1;
+    flex-direction: column;
+    align-items: flex-start;
+    padding: 0;
+    margin-right: 6px;
+    font-weight: 450;
+    line-height: 1.5;
+    min-width: max-content;
+  }
+  .choice {
+    min-width: 0;
+    padding-inline: 7px;
+  }
+}
+@media (max-width: 540px) {
+  .panel {
+    margin: auto 0 0;
+    width: 100%;
+    max-height: calc(100dvh - max(14px, env(safe-area-inset-top)));
+    border-width: 1px 0 0;
+    border-radius: 10px 10px 0 0;
+  }
+  .sheet {
+    padding: 15px 22px max(22px, env(safe-area-inset-bottom));
+  }
+  .sheet h2 {
+    font-size: 28px;
+  }
+  .row {
+    padding-block: 16px;
+  }
+}
+@media (max-width: 375px) {
+  .notice {
+    font-size: 13px;
+    padding-inline: 12px;
+  }
+  .sheet {
+    padding-inline: 16px;
+  }
+  .row,
+  .sheet header {
+    gap: 12px;
+  }
+  .lead,
+  .signal {
+    font-size: 14px;
+    margin-bottom: 14px;
+  }
+  .row {
+    padding-block: 13px;
+  }
+}
+@media (forced-colors: active) {
+  .toggle::before { background: ButtonText; }
+  .row[aria-pressed="true"] .toggle::before { background: Highlight; }
+}
