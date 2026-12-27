@@ -4,6 +4,7 @@ import { chromium } from "playwright";
 import { register } from "node:module";
 register("./preview-loader.mjs", import.meta.url);
 const { miamiToday, addDays } = await import("@/lib/miami/dates");
+const { cars } = await import("@/lib/miami/server/preview-fleet");
 
 const base = new URL(process.argv[2] || "http://127.0.0.1:4317");
 assert.ok(["127.0.0.1", "localhost", "[::1]"].includes(base.hostname));
@@ -36,7 +37,12 @@ async function checkConsentLayout(page) {
   });
   assert.deepEqual(await film.boundingBox(), frame);
   assert.deepEqual(await page.locator(".dx-hero h1").boundingBox(), headline);
-  await page.locator(".home-hero-control").click({ trial: true, timeout: 2000 });
+  // Even a trial click auto-scrolls for the consent bar's extra scroll padding.
+  // Check the actual hit target in the opening viewport before any interaction.
+  assert.ok(await page.locator(".home-hero-control").evaluate((button) => {
+    const { x, y, width, height } = button.getBoundingClientRect();
+    return !button.disabled && button.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  }));
   assert.equal(await page.evaluate(() => scrollY), 0);
   await page.locator('[data-film-consent="test"]').evaluate((el) => el.remove());
 }
@@ -132,6 +138,10 @@ try {
     await page.keyboard.press("Enter");
     await calendar.locator(".dx-primary").tap();
     await page.locator('.dx-find[href="/miami?start=' + first + '&end=' + last + '"]').waitFor();
+    const browse = page.locator(".dx-featured").getByRole("link", { name: /^View all \d+ cars in Miami$/ });
+    const oneDayCount = cars.filter((car) => car.minDays <= 1).length;
+    assert.equal((await browse.innerText()).trim(), `View all ${oneDayCount} cars in Miami`);
+    assert.equal(await browse.getAttribute("href"), `/miami?start=${first}&end=${last}`);
     await page.locator(".dx-hero-dates button").last().tap();
     assert.equal(await calendar.locator(".dx-range button").last().getAttribute("aria-pressed"), "true");
     await calendar.getByRole("button", { name: "Clear dates" }).tap();
@@ -139,9 +149,19 @@ try {
     await page.locator('.dx-find[href*="/request-city"]').waitFor();
     await page.locator(".dx-city select").selectOption("miami");
     await page.locator('.dx-find[href="/miami"]').waitFor();
+    assert.equal(await browse.getAttribute("href"), "/miami");
+    assert.equal((await browse.innerText()).trim(), `View all ${cars.length} cars in Miami`);
 
     const today = miamiToday();
     const dates = "?start=" + addDays(today, 10) + "&end=" + addDays(today, 13);
+    // Remove one listing in the preview so a fixed fleet total cannot pass.
+    const filtered = dates + "&scenario=removed";
+    const tripCount = cars.filter((car) => car.id !== "mclaren-765lt" && car.minDays <= 3).length;
+    await page.goto(base.origin + "/" + filtered, { waitUntil: "domcontentloaded" });
+    assert.equal((await browse.innerText()).trim(), `View all ${tripCount} cars in Miami`);
+    await browse.tap();
+    await page.waitForURL(base.origin + "/miami" + filtered);
+    await page.getByRole("status").filter({ hasText: `${tripCount} cars · 3 days` }).waitFor();
     await page.goto(base.origin + "/" + dates + "#journal", { waitUntil: "domcontentloaded" });
     await page.waitForFunction(() => Math.abs(document.querySelector("#journal").getBoundingClientRect().top) < 2);
     for (const card of await page.locator("#journal a").all()) {
@@ -180,6 +200,8 @@ try {
     assert.equal(new URL(page.url()).pathname, "/miami/journal/miami-beach");
     await page.goto(base.origin + "/miami/concierge?car=mclaren-765lt&source=vehicle");
     const preference = page.getByLabel("Preferred car", { exact: true });
+    // Finish scrolling before measuring whether editing shifts the field.
+    await preference.evaluate((field) => field.scrollIntoView({ block: "center", behavior: "instant" }));
     await preference.focus();
     const position = await preference.boundingBox();
     await preference.fill("McLaren 765LT or similar");
