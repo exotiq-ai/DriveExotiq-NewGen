@@ -680,7 +680,7 @@ html:has(.dx-market) {
   letter-spacing: -0.03em;
 }
 .dx-featured {
-  padding-block: var(--dx-gap) var(--dx-section-space);
+  padding-block: var(--dx-gap) clamp(28px, 3.4vw, 64px);
 }
 .dx-callout {
   display: flex;
@@ -787,14 +787,55 @@ html:has(.dx-market) {
   color: var(--dx-muted);
 }
 .dx-after {
+  display: flex;
+  flex-direction: row-reverse;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--dx-gap);
   border-top: 1px solid var(--dx-rule);
-  margin-top: 3.1vw;
-  padding-top: 2vw;
+  margin-top: var(--dx-gap);
+  padding-top: clamp(23px, 2.3vw, 44px);
 }
-.dx-after p {
+.dx-view-all {
+  /* Align with the last card, leaving room for the label on smaller tablets. */
+  width: max(300px, (100% - 2 * var(--dx-gap)) / 3);
+  flex: none;
+  min-height: clamp(56px, 4.1vw, 68px);
+  padding-inline: clamp(20px, 1.55vw, 28px);
+  gap: 12px;
+  font-size: clamp(16px, 1.25vw, 19px);
+  text-align: start;
+}
+.dx-view-all .dx-link-arrow {
+  width: 1.5em;
+  height: 1.5em;
+}
+.dx-garage-note,
+.dx-garage-note p {
   display: flex;
   align-items: center;
-  gap: 0.75em;
+}
+.dx-garage-note {
+  gap: clamp(24px, 2.4vw, 48px);
+  font-size: clamp(14px, 1.15vw, 18px);
+}
+.dx-garage-note p {
+  gap: 0.8em;
+  line-height: 1.43;
+}
+.dx-garage-note a {
+  flex: none;
+}
+.dx-garage-note p .dx-icon,
+.dx-garage-note small {
+  color: var(--dx-muted);
+  font-size: inherit;
+}
+@media (max-width: 1090px) {
+  .dx-garage-note small {
+    display: block;
+    font-size: max(13px, 0.95em);
+  }
 }
 .dx-body {
   color: var(--dx-muted);
@@ -1039,9 +1080,26 @@ html:has(.dx-market) {
     gap: 27px;
   }
   .dx-after {
-    margin-top: 30px;
-    padding-top: 22px;
-    gap: 0.5em;
+    flex-direction: column;
+    align-items: stretch;
+    border-top: 0;
+    margin-top: clamp(35px, 9vw, 43px);
+    padding-top: 0;
+    gap: clamp(25px, 6.5vw, 33px);
+  }
+  .dx-view-all {
+    width: 100%;
+    padding-inline: 18px;
+    font-size: clamp(15px, 4.36vw, 18px);
+  }
+  .dx-garage-note {
+    justify-content: space-between;
+    gap: 12px;
+    border-top: 1px solid var(--dx-rule);
+    padding-top: 16px;
+  }
+  .dx-garage-note .dx-link-arrow:not([data-pending]) {
+    display: none;
   }
   .dx-feature-meta {
     gap: 6px;

@@ -183,6 +183,17 @@ function Featured() {
       </section>
     );
   }
+  // Keep the dated link usable even when the collection can't confirm a count.
+  const showCount =
+    count > 0 &&
+    search.availability !== "loading" &&
+    search.availability !== "error" &&
+    !(days && (search.scenario === "timeout" || search.scenario === "unavailable"));
+  const collectionLabel = !showCount
+    ? "View the Miami collection"
+    : count === 1
+      ? "View 1 car in Miami"
+      : `View all ${count} cars in Miami`;
   return (
     <section className="dx-wrap dx-featured" aria-labelledby="dx-collection-title">
       <div className="dx-flex dx-feature-meta">
@@ -209,13 +220,21 @@ function Featured() {
           <VehicleCard car={c} key={c.id} />
         ))}
       </div>
-      <div className="dx-flex dx-after">
-        <p>
-          <Icon name="heart" /> Save your favorites. No account needed.
-        </p>
-        <Link href={search.href("/miami/garage")} className="dx-textlink">
-          My Garage <LinkArrow />
+      <div className="dx-after">
+        <Link href={search.href("/miami")} className="dx-primary dx-view-all">
+          {collectionLabel} <LinkArrow />
         </Link>
+        <div className="dx-garage-note">
+          <p>
+            <Icon name="heart" />
+            <span>
+              Save your favorites. <small>No account needed.</small>
+            </span>
+          </p>
+          <Link href={search.href("/miami/garage")} className="dx-textlink">
+            My Garage <LinkArrow />
+          </Link>
+        </div>
       </div>
     </section>
   );
