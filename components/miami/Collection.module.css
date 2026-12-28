@@ -437,20 +437,6 @@
   max-width: 36%;
 }
 
-.terms .deposit {
-  align-items: center;
-}
-
-.terms .deposit dt {
-  max-width: none;
-}
-
-.terms dt small {
-  display: block;
-  font-size: 0.92em;
-  margin-top: 3px;
-}
-
 .terms dd {
   display: grid;
   min-width: 0;
