@@ -47,6 +47,11 @@ async function run(engine, width, height) {
       assert.equal(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth), true);
       assert.equal(new URL(page.url()).search, dates);
     };
+    const checkTerms = async (panel) => {
+      await expect(panel.locator("dt")).toHaveText(["Mileage"]);
+      await expect(panel).not.toContainText(/deposit|ask for the amount|separate from the rate/i);
+      await expect(panel.locator('a[href*="topic=deposit"]')).toHaveCount(0);
+    };
     await go("/miami");
     await expect(page.getByText("View all Florida")).toHaveCount(0);
     await expect(make.locator('option[value="Ferrari"]')).toHaveCount(1);
@@ -71,11 +76,11 @@ async function run(engine, width, height) {
     const details = page.getByRole("region", { name: "Rental details" });
     const link = details.getByRole("link", { name: "Continue to booking" });
     await expect(link).toHaveAttribute("href", rent + "/miami/" + slug + "/book" + dates);
-    await expect(details.locator("dt")).toHaveCount(2);
+    await checkTerms(details);
     await checkLayout();
-    await activate(details.getByRole("link", { name: /pickup deposit/ }));
+    await activate(page.getByRole("link", { name: "Ask about this car", exact: true }));
     await expect(page.getByLabel("Preferred car")).toHaveValue("Ferrari F8 Spider");
-    await expect(page.getByLabel("Your question")).toHaveValue(/pickup deposit/);
+    await expect(page.getByLabel(/Anything else/)).toHaveValue("");
     assert.equal(new URL(page.url()).searchParams.get("car"), slug);
     assert.ok(page.url().includes(dates));
     await page.goBack();
@@ -107,7 +112,7 @@ async function run(engine, width, height) {
       if (reply === "retired") return route.fulfill({ status: 404, json: { missing: true, pickup: null } });
       return route.fulfill({ json: {
         missing: false, pickup: reply === "unknown" ? null : { city: "Coral Gables", state: "FL" },
-        mileage: { milesPerDay: 125, extraMileCents: 825 },
+        mileage: reply === "unknown" ? { milesPerDay: 125 } : { milesPerDay: 125, extraMileCents: 825 },
       } });
     });
     await activate(first);
@@ -116,6 +121,7 @@ async function run(engine, width, height) {
     reply = "moved";
     await activate(panel.getByRole("button", { name: "Try again" }));
     await expect(first).toContainText("Pickup in Coral Gables, FL");
+    await checkTerms(panel);
     await expect(panel).toContainText("125 miles per day");
     await expect(panel).toContainText("$8.25 per extra mile");
     await expect(booking).toContainText("Coral Gables");
@@ -133,12 +139,14 @@ async function run(engine, width, height) {
     reply = "unknown";
     await activate(first);
     await expect(panel).toContainText("Confirm the pickup city");
+    await checkTerms(panel);
+    await expect(panel).toContainText("125 miles per day included");
     assert.equal(requested[0], "tampa");
     await expect(booking).toHaveAttribute("href", rent + "/exotics-by-the-bay/" + requested[1] + "/book" + dates);
     await checkLayout();
-    await activate(panel.getByRole("link", { name: /pickup deposit/ }));
+    await activate(panel.getByRole("link", { name: "Ask about mileage" }));
     await expect(page.getByLabel("City and state or country")).toHaveValue("Tampa, FL");
-    await expect(page.getByLabel("Your question")).toHaveValue(/pickup deposit/);
+    await expect(page.getByLabel("Your question")).toHaveValue(/miles.*extra mile/);
     await expect(page.getByLabel("Preferred car")).not.toHaveValue("");
     assert.equal(new URL(page.url()).searchParams.get("listing"), requested[1]);
     await page.goBack();

@@ -65,7 +65,7 @@ export async function CollectionGuide({
         <summary>What does the daily rate cover?</summary>
         <p>
           Daily rates are starting prices in US dollars, before taxes and fees. Open the car’s listing
-          to check mileage and ask about the pickup deposit. Exotiq shows the total for your dates.
+          to check mileage. Exotiq shows the total for your dates.
         </p>
       </details>
       <details>
